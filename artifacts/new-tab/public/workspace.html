@@ -199,6 +199,28 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 .item:hover .icon-btn, .item .icon-btn:focus-visible { opacity: 1; }
 .item .icon-btn .ic { width: 14px; height: 14px; }
 .item input.rename { padding: 4px 8px; font-size: 12.5px; }
+.checklist-overview { display: grid; gap: 7px; }
+.checklist-overview p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.35; }
+.checklist-progress { height: 5px; overflow: hidden; border-radius: 999px; background: var(--border); }
+.checklist-progress > span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--accent); transition: width .2s var(--ease); }
+.checklist-add-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; }
+.checklist-add-form input { min-width: 0; }
+.checklist-empty { padding: 9px; border: 1px dashed var(--border-strong); border-radius: 8px; color: var(--muted); font-size: 11px; line-height: 1.4; text-align: center; }
+.checklist-empty[hidden], .study-checklist[hidden] { display: none !important; }
+.study-checklist { display: grid; gap: 5px; max-height: min(36dvh, 220px); overflow: auto; margin: 0; padding: 0; list-style: none; }
+.checklist-item { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px; min-width: 0; padding: 3px 4px; border: 1px solid var(--border); border-radius: 8px; background: var(--input-bg); }
+.checklist-item.is-done { background: color-mix(in srgb, var(--accent) 5%, var(--input-bg)); }
+.checklist-item-label { display: flex; align-items: flex-start; gap: 7px; min-width: 0; margin: 0; color: var(--text); font-size: 11.5px; font-weight: 500; line-height: 1.35; cursor: pointer; }
+.checklist-item-label input { flex: none; width: 15px; height: 15px; margin: 0; accent-color: var(--accent); }
+.checklist-item-text { min-width: 0; overflow-wrap: anywhere; }
+.checklist-item.is-done .checklist-item-text { color: var(--muted); text-decoration: line-through; }
+.checklist-action { width: 28px; height: 28px; }
+.checklist-action .ic { width: 14px; height: 14px; }
+.checklist-edit-form { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 5px; }
+.checklist-edit-form input { min-width: 0; padding: 6px 8px; }
+.checklist-footer { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.checklist-status { min-width: 0; overflow-wrap: anywhere; }
+.checklist-status.error { color: var(--danger); }
 
 /* colors */
 .color-row { display: grid; grid-template-columns: 78px 38px 1fr; gap: 8px; align-items: center; }
@@ -808,6 +830,28 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
 <div class="flex">
 <button class="btn sm" id="notesCopyBtn"><i data-ic="copy"></i>Copy</button>
 <button class="btn sm danger-ghost" id="notesClearBtn"><i data-ic="trash"></i>Clear</button>
+</div>
+</div>
+</details>
+
+<!-- Study checklist -->
+<details class="sidebar-group" id="grp-checklist">
+<summary><i data-ic="check"></i>Study checklist <span class="count-pill" id="studyChecklistCount">0/0</span></summary>
+<div class="sidebar-group-content">
+<div class="checklist-overview">
+<p id="studyChecklistSummary" role="status" aria-live="polite">Set a few goals for this study session.</p>
+<div class="checklist-progress" id="studyChecklistProgress" role="progressbar" aria-label="Study checklist progress" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"><span id="studyChecklistProgressFill"></span></div>
+</div>
+<form class="checklist-add-form" id="studyChecklistForm" autocomplete="off">
+<label class="sr-only" for="studyChecklistInput">Add a study goal</label>
+<input id="studyChecklistInput" type="text" maxlength="120" placeholder="Add a study goal" required>
+<button class="btn sm primary" id="studyChecklistAddBtn" type="submit"><i data-ic="plus"></i><span>Add</span></button>
+</form>
+<div class="checklist-empty" id="studyChecklistEmpty">No goals yet. Add one small task to get started.</div>
+<ul class="study-checklist" id="studyChecklistList" aria-label="Study goals" hidden></ul>
+<div class="checklist-footer">
+<span class="checklist-status small muted" id="studyChecklistStatus" role="status" aria-live="polite">Saved in this browser</span>
+<button class="btn sm danger-ghost" id="studyChecklistClearBtn" type="button" disabled>Clear all</button>
 </div>
 </div>
 </details>
@@ -8299,6 +8343,245 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
       banner.hidden = false;
       hideTimer = window.setTimeout(hideBanner, 6770);
     }, 1500);
+  })();
+</script>
+<script>
+  (function initializeStudyChecklist() {
+    var list = document.getElementById('studyChecklistList');
+    var form = document.getElementById('studyChecklistForm');
+    var input = document.getElementById('studyChecklistInput');
+    var count = document.getElementById('studyChecklistCount');
+    var summary = document.getElementById('studyChecklistSummary');
+    var progress = document.getElementById('studyChecklistProgress');
+    var progressFill = document.getElementById('studyChecklistProgressFill');
+    var empty = document.getElementById('studyChecklistEmpty');
+    var status = document.getElementById('studyChecklistStatus');
+    var clearButton = document.getElementById('studyChecklistClearBtn');
+    var NT = window.NT;
+    var storageKey = 'disguise_study_checklist';
+    var maximumGoals = 30;
+    var checklist = [];
+    var editingId = null;
+    var nextId = 0;
+
+    if (!list || !form || !input || !count || !summary || !progress || !progressFill || !empty || !status || !clearButton) return;
+
+    function setStatus(message, isError) {
+      status.textContent = message;
+      status.classList.toggle('error', !!isError);
+    }
+
+    function makeId() {
+      var id;
+      do {
+        nextId += 1;
+        id = 'goal-' + Date.now().toString(36) + '-' + nextId.toString(36);
+      } while (checklist.some(function (item) { return item.id === id; }));
+      return id;
+    }
+
+    function loadChecklist() {
+      try {
+        var stored = localStorage.getItem(storageKey);
+        if (!stored) return [];
+        var parsed = JSON.parse(stored);
+        if (!Array.isArray(parsed)) throw new Error('Saved checklist is not a list.');
+        var usedIds = new Set();
+        return parsed.map(function (item) {
+          if (!item || typeof item.text !== 'string') return null;
+          var text = item.text.trim().slice(0, 120);
+          if (!text) return null;
+          var id = typeof item.id === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(item.id) ? item.id : '';
+          if (!id || usedIds.has(id)) id = makeId();
+          usedIds.add(id);
+          return { id: id, text: text, done: item.done === true };
+        }).filter(Boolean).slice(0, maximumGoals);
+      } catch (error) {
+        setStatus('Could not read saved goals. Browser storage may be blocked.', true);
+        return [];
+      }
+    }
+
+    function saveChecklist() {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(checklist));
+        setStatus('Saved in this browser', false);
+        return true;
+      } catch (error) {
+        setStatus('Could not save goals. Browser storage may be blocked or full.', true);
+        return false;
+      }
+    }
+
+    function updateOverview() {
+      var completed = checklist.filter(function (item) { return item.done; }).length;
+      var total = checklist.length;
+      count.textContent = completed + '/' + total;
+      summary.textContent = total
+        ? completed + ' of ' + total + ' goals complete'
+        : 'Set a few goals for this study session.';
+      progress.setAttribute('aria-valuemax', String(total));
+      progress.setAttribute('aria-valuenow', String(completed));
+      progressFill.style.width = total ? Math.round(completed / total * 100) + '%' : '0%';
+      empty.hidden = total > 0;
+      list.hidden = total === 0;
+      clearButton.disabled = total === 0;
+    }
+
+    function makeActionButton(icon, label, className) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'icon-btn checklist-action ' + (className || '');
+      button.title = label;
+      button.setAttribute('aria-label', label);
+      button.innerHTML = NT && NT.ic ? NT.ic(icon) : label;
+      return button;
+    }
+
+    function focusItemAction(index) {
+      var target = list.querySelector('[data-checklist-index="' + index + '"] .checklist-edit-btn');
+      (target || input).focus();
+    }
+
+    function beginEdit(item) {
+      editingId = item.id;
+      renderChecklist();
+      var editInput = list.querySelector('.checklist-edit-input');
+      if (editInput) { editInput.focus(); editInput.select(); }
+    }
+
+    function renderEditForm(item, row, index) {
+      var editForm = document.createElement('form');
+      editForm.className = 'checklist-edit-form';
+      var editInput = document.createElement('input');
+      editInput.className = 'checklist-edit-input';
+      editInput.type = 'text';
+      editInput.maxLength = 120;
+      editInput.required = true;
+      editInput.value = item.text;
+      editInput.setAttribute('aria-label', 'Edit study goal');
+      var save = document.createElement('button');
+      save.type = 'submit';
+      save.className = 'btn sm primary';
+      save.textContent = 'Save';
+      var cancel = document.createElement('button');
+      cancel.type = 'button';
+      cancel.className = 'btn sm';
+      cancel.textContent = 'Cancel';
+      cancel.addEventListener('click', function () {
+        editingId = null;
+        renderChecklist();
+        focusItemAction(index);
+      });
+      editForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+        var text = editInput.value.trim();
+        if (!text) { editInput.focus(); return; }
+        item.text = text.slice(0, 120);
+        editingId = null;
+        saveChecklist();
+        renderChecklist();
+        focusItemAction(index);
+      });
+      editForm.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          editingId = null;
+          renderChecklist();
+          focusItemAction(index);
+        }
+      });
+      editForm.append(editInput, save, cancel);
+      row.appendChild(editForm);
+    }
+
+    function renderChecklist() {
+      list.replaceChildren();
+      checklist.forEach(function (item, index) {
+        var row = document.createElement('li');
+        row.className = 'checklist-item' + (item.done ? ' is-done' : '');
+        row.dataset.checklistIndex = String(index);
+        if (editingId === item.id) {
+          renderEditForm(item, row, index);
+          list.appendChild(row);
+          return;
+        }
+
+        var label = document.createElement('label');
+        label.className = 'checklist-item-label';
+        var checkbox = document.createElement('input');
+        checkbox.className = 'checklist-item-check';
+        checkbox.type = 'checkbox';
+        checkbox.checked = item.done;
+        checkbox.setAttribute('aria-label', (item.done ? 'Mark incomplete: ' : 'Mark complete: ') + item.text);
+        var text = document.createElement('span');
+        text.className = 'checklist-item-text';
+        text.textContent = item.text;
+        checkbox.addEventListener('change', function () {
+          item.done = checkbox.checked;
+          row.classList.toggle('is-done', item.done);
+          text.classList.toggle('is-done', item.done);
+          checkbox.setAttribute('aria-label', (item.done ? 'Mark incomplete: ' : 'Mark complete: ') + item.text);
+          saveChecklist();
+          updateOverview();
+        });
+        label.append(checkbox, text);
+
+        var edit = makeActionButton('edit', 'Edit goal: ' + item.text, 'checklist-edit-btn');
+        edit.addEventListener('click', function () { beginEdit(item); });
+        var remove = makeActionButton('trash', 'Remove goal: ' + item.text);
+        remove.addEventListener('click', function () {
+          checklist.splice(index, 1);
+          if (editingId === item.id) editingId = null;
+          saveChecklist();
+          renderChecklist();
+          var nextIndex = Math.min(index, checklist.length - 1);
+          var nextCheck = nextIndex >= 0 && list.querySelector('[data-checklist-index="' + nextIndex + '"] .checklist-item-check');
+          (nextCheck || input).focus();
+        });
+        row.append(label, edit, remove);
+        list.appendChild(row);
+      });
+      updateOverview();
+    }
+
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var text = input.value.trim();
+      if (!text) { input.focus(); return; }
+      if (checklist.length >= maximumGoals) {
+        setStatus('You can add up to ' + maximumGoals + ' goals.', true);
+        input.focus();
+        return;
+      }
+      checklist.push({ id: makeId(), text: text.slice(0, 120), done: false });
+      input.value = '';
+      saveChecklist();
+      renderChecklist();
+      input.focus();
+    });
+
+    clearButton.addEventListener('click', async function () {
+      if (!checklist.length) return;
+      var confirmed = NT && NT.confirmDialog
+        ? await NT.confirmDialog('Clear study checklist?', 'This removes all study goals saved in this browser.', 'Clear checklist', true)
+        : window.confirm('Clear all study goals saved in this browser?');
+      if (!confirmed) return;
+      checklist = [];
+      editingId = null;
+      saveChecklist();
+      renderChecklist();
+      input.focus();
+    });
+
+    checklist = loadChecklist();
+    renderChecklist();
+    window.addEventListener('storage', function (event) {
+      if (event.key !== storageKey) return;
+      checklist = loadChecklist();
+      editingId = null;
+      renderChecklist();
+    });
   })();
 </script>
 </body>
