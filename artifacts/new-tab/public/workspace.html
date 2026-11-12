@@ -8257,6 +8257,7 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
     var NT = window.NT;
     if (!banner || !shareButton || !dismissButton) return;
 
+    var showTimer = null;
     var hideTimer = null;
     function hideBanner() {
       if (hideTimer) window.clearTimeout(hideTimer);
@@ -8293,8 +8294,11 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
       }
     });
 
-    banner.hidden = false;
-    hideTimer = window.setTimeout(hideBanner, 6770);
+    showTimer = window.setTimeout(function () {
+      showTimer = null;
+      banner.hidden = false;
+      hideTimer = window.setTimeout(hideBanner, 6770);
+    }, 1500);
   })();
 </script>
 </body>
