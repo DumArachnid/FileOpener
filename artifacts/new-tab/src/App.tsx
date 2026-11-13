@@ -25,7 +25,7 @@ function Home() {
       src={`${import.meta.env.BASE_URL}workspace.html?build=${encodeURIComponent(buildId)}`}
       className="fixed inset-0 h-[100dvh] w-full border-0"
       style={{ background: 'transparent' }}
-      allow="fullscreen; clipboard-write"
+      allow="fullscreen; clipboard-write; pointer-lock"
       allowFullScreen
       onLoad={() => ref.current?.contentWindow?.focus()}
     />
