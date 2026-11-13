@@ -299,6 +299,14 @@ input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 5px; }
 .preview-area { flex: 1; border: 2px dashed var(--border-strong); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; background: var(--input-bg); overflow: hidden; position: relative; transition: border-color .2s, background .2s, transform .2s var(--ease); min-height: 0; }
 .preview-area.drag-over { border-color: var(--accent); background: var(--accent-soft); border-style: solid; transform: scale(.995); }
 .preview-area.tab-parked { position: absolute; top: 0; left: 0; visibility: hidden; pointer-events: none; }
+.preview-area.tab-previewing { position: fixed !important; z-index: var(--z-app-float); top: var(--tab-preview-top, 12px) !important; left: var(--tab-preview-left, 12px) !important; visibility: visible; pointer-events: none; transform: scale(var(--tab-preview-scale, .4)); transform-origin: top left; border: 2px solid var(--border-strong); border-radius: 10px; box-shadow: 0 14px 42px color-mix(in srgb, var(--text) 30%, transparent), 4px 4px 0 var(--ink-shadow); }
+.preview-area.tab-previewing::after { position: absolute; z-index: 2; inset: 0 0 auto; display: flex; align-items: center; height: 44px; overflow: hidden; padding: 0 16px; background: color-mix(in srgb, var(--panel) 94%, transparent); color: var(--text); content: attr(data-preview-title); font-size: 25px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.tab-peek-card { position: fixed; z-index: var(--z-app-float); width: min(390px, calc(100vw - 24px)); padding: 14px 16px; border: 1.5px solid var(--border-strong); border-radius: 12px; background: var(--panel); color: var(--text); box-shadow: 0 14px 42px color-mix(in srgb, var(--text) 24%, transparent), 4px 4px 0 var(--ink-shadow); pointer-events: none; animation: fadeDown .14s var(--ease); }
+.tab-peek-card header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.tab-peek-card header span { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.tab-peek-card header strong { overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.tab-peek-card p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.tab-peek-card small { display: block; margin-top: 8px; overflow: hidden; color: var(--text); font-family: var(--mono); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
 .preview-area iframe, .preview-area img, .preview-area video { width: 100%; height: 100%; border: 0; display: block; object-fit: contain; background: var(--bg); }
 .preview-area audio { width: min(560px, 90%); }
 .preview-area pre { width: 100%; height: 100%; margin: 0; padding: 20px; white-space: pre-wrap; word-break: break-word; overflow: auto; font-size: var(--font-size, 14px); font-family: var(--mono); line-height: 1.6; background: var(--panel); align-self: stretch; }
@@ -2500,6 +2508,7 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
 
   // ---------- Focus mode ----------
   function setFocus(on) {
+    if (typeof NT.hideTabPreview === 'function') NT.hideTabPreview();
     const isFocused = app.classList.toggle('focus-mode', on);
     focusModeBtn.innerHTML = ic(isFocused ? 'x' : 'eye') + '<span>' + (isFocused ? 'Exit focus' : 'Focus') + '</span>';
     focusModeBtn.classList.toggle('primary', isFocused);
@@ -3808,7 +3817,93 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
     trimMemory();
   };
   var tabStrip = el('tabStrip');
+  var tabPreviewTimer = null, tabPreviewHideTimer = null, tabPreviewCard = null, tabPreviewArea = null;
   function activeTab() { return tabs.find(function (t) { return t.id === activeId; }); }
+  function hideTabPreview() {
+    clearTimeout(tabPreviewTimer);
+    clearTimeout(tabPreviewHideTimer);
+    tabPreviewTimer = tabPreviewHideTimer = null;
+    if (tabPreviewArea) {
+      tabPreviewArea.classList.remove('tab-previewing');
+      tabPreviewArea.removeAttribute('data-preview-title');
+      tabPreviewArea.style.removeProperty('--tab-preview-top');
+      tabPreviewArea.style.removeProperty('--tab-preview-left');
+      tabPreviewArea.style.removeProperty('--tab-preview-scale');
+      tabPreviewArea = null;
+    }
+    if (tabPreviewCard) {
+      tabPreviewCard.remove();
+      tabPreviewCard = null;
+    }
+  }
+  NT.hideTabPreview = hideTabPreview;
+  function placeTabPreview(anchor, width, height) {
+    var rect = anchor.getBoundingClientRect();
+    var left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
+    var below = rect.bottom + height + 12 <= window.innerHeight;
+    var top = below ? rect.bottom + 10 : Math.max(12, rect.top - height - 10);
+    return { left: left, top: top };
+  }
+  function showTabPreview(tab, anchor) {
+    hideTabPreview();
+    if (!tab || tab.id === activeId || !anchor || !anchor.isConnected) return;
+    if (tab.area && tab.area.dataset.viewerLoaded === 'true' && tab.area.children.length) {
+      var area = tab.area;
+      var width = parseFloat(area.style.width) || area.getBoundingClientRect().width || previewHost.clientWidth || 640;
+      var height = parseFloat(area.style.height) || area.getBoundingClientRect().height || previewHost.clientHeight || 400;
+      var scale = Math.min(1, 520 / width, 360 / height, (window.innerWidth - 24) / width, (window.innerHeight - 24) / height);
+      var previewWidth = width * scale, previewHeight = height * scale;
+      var position = placeTabPreview(anchor, previewWidth, previewHeight);
+      area.dataset.previewTitle = tab.title || 'Tab preview';
+      area.style.setProperty('--tab-preview-scale', String(scale));
+      area.style.setProperty('--tab-preview-left', position.left + 'px');
+      area.style.setProperty('--tab-preview-top', position.top + 'px');
+      area.classList.add('tab-previewing');
+      tabPreviewArea = area;
+      return;
+    }
+    var card = document.createElement('section');
+    card.className = 'tab-peek-card';
+    card.setAttribute('aria-hidden', 'true');
+    var header = document.createElement('header');
+    var eyebrow = document.createElement('span');
+    eyebrow.textContent = 'Tab preview';
+    var title = document.createElement('strong');
+    title.textContent = tab.title || 'Untitled tab';
+    header.append(eyebrow, title);
+    var message = document.createElement('p');
+    var address = tab.snap && tab.snap.url;
+    if (address) message.textContent = 'This page was unloaded to save memory. Select the tab to reload and view it.';
+    else if (tab.snap && tab.snap.view === 'missing-file') message.textContent = 'This tab needs its local file to be selected again.';
+    else message.textContent = 'There is no loaded page to preview in this tab yet.';
+    card.append(header, message);
+    if (address) {
+      var location = document.createElement('small');
+      location.textContent = address;
+      card.appendChild(location);
+    }
+    document.body.appendChild(card);
+    var cardWidth = Math.min(390, window.innerWidth - 24);
+    var cardHeight = card.getBoundingClientRect().height;
+    var position = placeTabPreview(anchor, cardWidth, cardHeight);
+    card.style.left = position.left + 'px';
+    card.style.top = position.top + 'px';
+    tabPreviewCard = card;
+  }
+  function scheduleTabPreview(tab, anchor) {
+    clearTimeout(tabPreviewTimer);
+    clearTimeout(tabPreviewHideTimer);
+    tabPreviewTimer = setTimeout(function () { showTabPreview(tab, anchor); }, 420);
+  }
+  function scheduleTabPreviewHide() {
+    clearTimeout(tabPreviewTimer);
+    clearTimeout(tabPreviewHideTimer);
+    tabPreviewHideTimer = setTimeout(hideTabPreview, 220);
+  }
+  window.addEventListener('resize', hideTabPreview);
+  window.addEventListener('scroll', hideTabPreview, true);
+  document.addEventListener('keydown', function (event) { if (event.key === 'Escape') hideTabPreview(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) hideTabPreview(); });
   function snapshot(t) {
     if (!t) return;
     findClear();
@@ -3883,6 +3978,7 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
     updateStar();
   }
   function renderTabs() {
+    hideTabPreview();
     tabStrip.innerHTML = '';
     tabs.forEach(function (t, i) {
       var d = document.createElement('div');
@@ -3891,7 +3987,7 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
       d.setAttribute('aria-selected', t.id === activeId ? 'true' : 'false');
       d.setAttribute('data-testid', 'tab-' + t.id);
       var tabShortcut = shortcutMap && shortcutMap['tab' + (i + 1)];
-      d.title = t.title + ' · Double-click or press F2 to rename' + (tabShortcut ? ' (' + shortcutLabel(tabShortcut) + ')' : '');
+      d.title = t.title + ' · Hover to preview · Double-click or press F2 to rename' + (tabShortcut ? ' (' + shortcutLabel(tabShortcut) + ')' : '');
       d.innerHTML = '<span class="t"></span><button class="x" type="button" aria-label="Close tab" title="Close tab">' + ic('x') + '</button>';
       d.querySelector('.t').textContent = t.title;
       d.addEventListener('click', function (e) { if (e.target.closest('.x')) closeTab(t.id); else activateTab(t.id); });
@@ -3900,6 +3996,10 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
         e.preventDefault();
         beginRenameTab(t, d.querySelector('.t'));
       });
+      d.addEventListener('pointerenter', function () { scheduleTabPreview(t, d); });
+      d.addEventListener('pointerleave', scheduleTabPreviewHide);
+      d.addEventListener('focus', function () { scheduleTabPreview(t, d); });
+      d.addEventListener('blur', scheduleTabPreviewHide);
       d.addEventListener('keydown', function (e) {
         if (e.key === 'F2') { e.preventDefault(); beginRenameTab(t, d.querySelector('.t')); }
         else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activateTab(t.id); }
@@ -3926,11 +4026,13 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
   };
   function activateTab(id) {
     if (id === activeId || !tabs.some(t => t.id === id)) return;
+    hideTabPreview();
     snapshot(activeTab()); park(activeTab());
     activeId = id; restore(activeTab()); renderTabs();
   }
   function beginRenameTab(tab, label) {
     if (!tab || !label || !label.isConnected || label.parentElement.querySelector('.rename-input')) return;
+    hideTabPreview();
     var input = document.createElement('input');
     input.type = 'text';
     input.className = 'rename-input';
@@ -3962,6 +4064,7 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
   }
   function newTab(silent) {
     if (tabs.length >= MAX_TABS) { toast('Tab limit reached (' + MAX_TABS + ')', 'error'); return; }
+    hideTabPreview();
     var t = { id: uid(), title: 'New tab', snap: null, area: null };
     if (activeId) { snapshot(activeTab()); park(activeTab()); }
     else if (silent) { t.area = previewArea; t.area.dataset.tabId = t.id; t.used = ++visitClock; }
@@ -3973,6 +4076,7 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
   function closeTab(id) {
     var i = tabs.findIndex(function (t) { return t.id === id; });
     if (i < 0) return;
+    hideTabPreview();
     var t = tabs[i];
     var blob = id === activeId ? V.blobURL : (t.snap && t.snap.blobURL);
     try { if (blob && !/^https?:/i.test(blob)) URL.revokeObjectURL(blob); } catch (e) {}
