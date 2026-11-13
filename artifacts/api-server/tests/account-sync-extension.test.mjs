@@ -530,7 +530,7 @@ test("anonymous first visits are deduplicated, linked on account auth, and count
   const baselineResponse = await request("/developer/online-count", {
     cookie: developer.cookie,
   });
-  assert.equal(baselineResponse.status, 200);
+  assert.equal(baselineResponse.status, 200, JSON.stringify(baselineResponse.data));
   const baseline = baselineResponse.data;
   assert.equal(baseline.dailyMetrics.length, 30);
   assert.ok(baseline.dailyMetrics.every((metric, index) =>
@@ -769,7 +769,7 @@ test("announcements are public to read and only developer accounts can manage th
   const active = await request("/announcements/active");
   assert.equal(active.status, 200);
   assert.ok(Object.hasOwn(active.data, "announcement"));
-  assert.equal(active.cacheControl, "private, max-age=5");
+  assert.equal(active.cacheControl, "public, max-age=60, s-maxage=60");
 
   const legacyStream = await request("/announcements/stream");
   assert.equal(legacyStream.status, 204, "legacy stream clients must not hold long-lived requests");

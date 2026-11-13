@@ -11,7 +11,7 @@ import { requireDeveloperRank } from "../middlewares/accountSession";
 const router: IRouter = Router();
 const ACTIVE_ANNOUNCEMENT_ID = 1;
 // The short cache coalesces polling bursts without keeping expired or replaced banners around.
-const ACTIVE_ANNOUNCEMENT_CACHE_TTL_MS = 10_000;
+const ACTIVE_ANNOUNCEMENT_CACHE_TTL_MS = 60_000;
 
 type AnnouncementRow = typeof siteAnnouncementTable.$inferSelect;
 type ActiveAnnouncement = AnnouncementRow | null;
@@ -76,8 +76,8 @@ router.get("/announcements/active", async (_req, res): Promise<void> => {
   const announcement = await findActiveAnnouncement();
   const remainingSeconds = announcement
     ? Math.max(0, Math.floor((announcement.expiresAt.getTime() - Date.now()) / 1000))
-    : 5;
-  const cacheSeconds = Math.min(5, remainingSeconds);
+    : ACTIVE_ANNOUNCEMENT_CACHE_TTL_MS / 1000;
+  const cacheSeconds = Math.min(60, remainingSeconds);
   res.setHeader("Cache-Control", `public, max-age=${cacheSeconds}, s-maxage=${cacheSeconds}`);
   res.json(GetActiveAnnouncementResponse.parse({ announcement }));
 });

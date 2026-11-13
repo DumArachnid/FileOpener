@@ -6236,7 +6236,8 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
         (window.location.protocol !== 'http:' && window.location.protocol !== 'https:')) return;
     if (announcementPollTimer) return;
     refreshSiteAnnouncement();
-    announcementPollTimer = setInterval(refreshSiteAnnouncement, 30_000);
+    // Announcements are intentionally polled less often to reduce background API traffic.
+    announcementPollTimer = setInterval(refreshSiteAnnouncement, 10 * 60_000);
   }
   function stopAnnouncementUpdates() {
     if (announcementPollTimer) clearInterval(announcementPollTimer);
@@ -6471,13 +6472,14 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
     var firstHeartbeat = null;
     if (!presenceHeartbeatTimer) {
       firstHeartbeat = sendPresenceHeartbeat();
-      presenceHeartbeatTimer = setInterval(sendPresenceHeartbeat, 30000);
+      // Heartbeats are less frequent; the server activity window includes a buffer.
+      presenceHeartbeatTimer = setInterval(sendPresenceHeartbeat, 5 * 60_000);
     }
     if (isDev) {
       if (firstHeartbeat) firstHeartbeat.then(refreshDeveloperOnlineCount);
       else refreshDeveloperOnlineCount();
       if (!developerOnlineCountTimer) {
-        developerOnlineCountTimer = setInterval(refreshDeveloperOnlineCount, 30000);
+        developerOnlineCountTimer = setInterval(refreshDeveloperOnlineCount, 5 * 60_000);
       }
     } else {
       if (developerOnlineCountTimer) clearInterval(developerOnlineCountTimer);
@@ -8305,7 +8307,8 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
   }
   function startCloudBackgroundTasks() {
     if (isOfflineCopy || backgroundSleeping || NT.isServerQuietHours()) return;
-    if (!adminGrantTimer) adminGrantTimer = setInterval(applyAdminRewardGrants, 30000);
+    // Admin grants may take up to ten minutes to appear while the workspace is active.
+    if (!adminGrantTimer) adminGrantTimer = setInterval(applyAdminRewardGrants, 10 * 60_000);
     if (accountUser) applyAdminRewardGrants();
   }
   NT.onBackgroundSleepChange(function (sleeping) {
@@ -8396,7 +8399,8 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
   function startUpdateChecks() {
     if (NT.isBackgroundSleeping() || NT.isServerQuietHours() || updateCheckInterval) return;
     updateCheckTimeout = window.setTimeout(checkForNewerBuild, 15000);
-    updateCheckInterval = window.setInterval(checkForNewerBuild, 60000);
+    // Version checks trade immediate notices for fewer uncached page requests.
+    updateCheckInterval = window.setInterval(checkForNewerBuild, 10 * 60_000);
   }
   NT.onBackgroundSleepChange(function (sleeping) {
     if (sleeping) stopUpdateChecks();

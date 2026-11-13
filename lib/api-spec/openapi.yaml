@@ -1793,7 +1793,7 @@ components:
           minimum: 0
         activityWindowSeconds:
           type: integer
-          const: 90
+          minimum: 1
         registeredAccountCount:
           type: integer
           minimum: 0

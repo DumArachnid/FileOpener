@@ -14,7 +14,8 @@ import { requireAccount, requireDeveloperRank } from "../middlewares/accountSess
 import { hashVisitorId } from "../lib/visitorProfiles";
 
 const router: IRouter = Router();
-const ONLINE_WINDOW_SECONDS = 90;
+// Presence heartbeats run every five minutes, so retain a two-minute delivery buffer.
+const ONLINE_WINDOW_SECONDS = 7 * 60;
 
 router.post("/visitor/first-visit", async (req, res): Promise<void> => {
   const parsed = RecordAnonymousVisitorBody.safeParse(req.body);

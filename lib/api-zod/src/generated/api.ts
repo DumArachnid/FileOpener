@@ -246,6 +246,7 @@ export const RecordAnonymousVisitorResponse = zod.void()
  */
 export const getDeveloperOnlineCountResponseCountMin = 0;
 
+
 export const getDeveloperOnlineCountResponseRegisteredAccountCountMin = 0;
 
 export const getDeveloperOnlineCountResponseAnonymousVisitorCountMin = 0;
@@ -260,7 +261,7 @@ export const getDeveloperOnlineCountResponseDailyMetricsItemConversionCountMin =
 
 export const GetDeveloperOnlineCountResponse = zod.object({
   "count": zod.number().int().min(getDeveloperOnlineCountResponseCountMin),
-  "activityWindowSeconds": zod.literal(90),
+  "activityWindowSeconds": zod.number().int().min(1),
   "registeredAccountCount": zod.number().int().min(getDeveloperOnlineCountResponseRegisteredAccountCountMin),
   "anonymousVisitorCount": zod.number().int().min(getDeveloperOnlineCountResponseAnonymousVisitorCountMin),
   "dailyMetrics": zod.array(zod.object({

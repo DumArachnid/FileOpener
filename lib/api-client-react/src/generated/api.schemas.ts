@@ -547,7 +547,8 @@ export type DeveloperOnlineCountDailyMetricsItem = {
 export interface DeveloperOnlineCount {
   /** @minimum 0 */
   count: number;
-  activityWindowSeconds: 90;
+  /** @minimum 1 */
+  activityWindowSeconds: number;
   /** @minimum 0 */
   registeredAccountCount: number;
   /** @minimum 0 */
