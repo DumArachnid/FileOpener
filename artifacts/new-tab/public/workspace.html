@@ -266,6 +266,7 @@ input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 5px; }
 .tab:hover { color: var(--text); }
 .tab.active { background: var(--panel); color: var(--text); border-color: var(--border-strong); box-shadow: inset 0 3px 0 var(--accent); }
 .tab span.t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab .rename-input { width: min(150px, 35vw); min-width: 56px; padding: 2px 4px; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--bg); color: var(--text); font: inherit; }
 .tab .x { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 5px; flex: none; border: 0; background: none; color: inherit; cursor: pointer; }
 .tab .x:hover { background: color-mix(in srgb, var(--danger) 16%, transparent); color: var(--danger); }
 .tab .x .ic { width: 12px; height: 12px; }
@@ -2174,6 +2175,9 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
     if (options && options.pointerLock) f.setAttribute('allow', 'pointer-lock');
     f.setAttribute('title', title || 'Viewer');
     f.setAttribute('referrerpolicy', 'no-referrer');
+    f.addEventListener('load', function () {
+      if (typeof NT.onFrameTitle === 'function') NT.onFrameTitle(f);
+    });
     f.src = src;
     previewArea.appendChild(f);
     return f;
@@ -3007,6 +3011,7 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
     setStatus(file.name + ' \u2022 ' + bytesToSize(file.size), 'Not saved');
     iframeWarning.classList.remove('show');
     if (NT.onContentChanged) NT.onContentChanged(file.name);
+    if (isHtmlFile(file) && typeof NT.onLocalFileOpened === 'function') NT.onLocalFileOpened(file);
     if (file.type.startsWith('image/')) {
       V.blobURL = URL.createObjectURL(file);
       previewArea.innerHTML = '';
@@ -3269,6 +3274,31 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
   var previewArea = el('previewArea'), urlInput = el('urlInput'), editorTextarea = el('editorTextarea');
   var uid = function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); };
   var hostOf = function (u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } };
+  function titleCaseSlug(value) {
+    return String(value || '').replace(/\.[a-z0-9]{1,8}$/i, '').replace(/[-_]+/g, ' ')
+      .replace(/\s+/g, ' ').trim().replace(/\b[a-z]/g, function (letter) { return letter.toUpperCase(); });
+  }
+  function friendlyUrlTitle(rawUrl) {
+    try {
+      var parsed = new URL(rawUrl);
+      var parts = parsed.pathname.split('/').filter(Boolean).map(function (part) {
+        try { return decodeURIComponent(part); } catch (e) { return part; }
+      });
+      var ignored = /^(index|home|default|page|view|watch|d|document|documents|file|files|article|articles|post|posts|product|products|category|categories|search|results)$/i;
+      for (var i = parts.length - 1; i >= 0; i--) {
+        var part = parts[i].replace(/\.[a-z0-9]{1,8}$/i, '');
+        if (!part || ignored.test(part) || /^[0-9a-f-]{12,}$/i.test(part)) continue;
+        var pathTitle = titleCaseSlug(part);
+        if (pathTitle && pathTitle.length <= 40) return pathTitle;
+      }
+      var labels = parsed.hostname.replace(/^www\./i, '').split('.');
+      var commonSubdomains = /^(m|mobile|app|apps|docs|help|support|en|www\d*)$/i;
+      while (labels.length > 2 && commonSubdomains.test(labels[0])) labels.shift();
+      return titleCaseSlug(labels[0] || parsed.hostname).slice(0, 40) || 'Web page';
+    } catch (e) {
+      return 'Web page';
+    }
+  }
   var isMac = /Mac|iPhone|iPad/.test(navigator.platform || '');
 
   // -----------------------------------------------------
@@ -3580,10 +3610,12 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
     var url = typeof rawUrl === 'string' && /^https?:/i.test(rawUrl) && rawUrl.length <= 8192
       ? safeUrl(rawUrl)
       : null;
-    if (url) return { kind: 'web', title: String(tab.title || 'Web page').slice(0, 40), url: url };
+    if (url) return { kind: 'web', title: String(tab.title || 'Web page').slice(0, 40), customTitle: !!tab.customTitle, url: url };
     return {
       kind: localFile ? 'file' : 'empty',
-      title: String(tab.title || (localFile ? 'Local file' : 'New tab')).slice(0, 40)
+      title: String(tab.title || (localFile ? 'Local file' : 'New tab')).slice(0, 40),
+      customTitle: !!tab.customTitle,
+      fileName: localFile ? String(tab.fileName || tab.title || 'Local file').slice(0, 255) : undefined
     };
   }
   function saveTabSession() {
@@ -3639,14 +3671,19 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
       if (item.kind === 'web' && typeof item.url === 'string' && item.url.length <= 8192) {
         var url = safeUrl(item.url);
         if (!url) return;
+        if (item.customTitle !== true) title = friendlyUrlTitle(url);
         entry = { kind: 'web', title: title, url: url };
       } else if (item.kind === 'file') {
-        entry = { kind: 'file', title: title };
+        entry = {
+          kind: 'file',
+          title: title,
+          fileName: typeof item.fileName === 'string' && item.fileName.trim() ? item.fileName.trim().slice(0, 255) : title
+        };
       } else if (item.kind === 'empty') {
         entry = { kind: 'empty', title: title };
       } else return;
       if (index === activeIndex) restoredActiveIndex = restored.length;
-      restored.push(entry);
+      restored.push(Object.assign(entry, { customTitle: item.customTitle === true }));
     });
     if (!restored.length) {
       try { localStorage.removeItem(TAB_SESSION_KEY); } catch (e) {}
@@ -3663,11 +3700,11 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
         };
       } else if (entry.kind === 'file') {
         snap = {
-          view: 'missing-file', fileTitle: entry.title, url: '', blobURL: null, file: null, saved: null,
+          view: 'missing-file', fileTitle: entry.fileName || entry.title, url: '', blobURL: null, file: null, saved: null,
           isText: false, isHTML: false, left: 'Local file tab', right: 'Reopen file', html: '', draft: null
         };
       }
-      return { id: uid(), title: entry.title, snap: snap, area: null };
+      return { id: uid(), title: entry.title, customTitle: entry.customTitle, fileName: entry.fileName || '', snap: snap, area: null };
     });
     if (restoredActiveIndex < 0 || restoredActiveIndex >= tabs.length) restoredActiveIndex = 0;
     activeId = tabs[restoredActiveIndex].id;
@@ -3854,11 +3891,19 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
       d.setAttribute('aria-selected', t.id === activeId ? 'true' : 'false');
       d.setAttribute('data-testid', 'tab-' + t.id);
       var tabShortcut = shortcutMap && shortcutMap['tab' + (i + 1)];
-      d.title = t.title + (tabShortcut ? ' (' + shortcutLabel(tabShortcut) + ')' : '');
+      d.title = t.title + ' · Double-click or press F2 to rename' + (tabShortcut ? ' (' + shortcutLabel(tabShortcut) + ')' : '');
       d.innerHTML = '<span class="t"></span><button class="x" type="button" aria-label="Close tab" title="Close tab">' + ic('x') + '</button>';
       d.querySelector('.t').textContent = t.title;
       d.addEventListener('click', function (e) { if (e.target.closest('.x')) closeTab(t.id); else activateTab(t.id); });
-      d.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activateTab(t.id); } });
+      d.addEventListener('dblclick', function (e) {
+        if (e.target.closest('.x')) return;
+        e.preventDefault();
+        beginRenameTab(t, d.querySelector('.t'));
+      });
+      d.addEventListener('keydown', function (e) {
+        if (e.key === 'F2') { e.preventDefault(); beginRenameTab(t, d.querySelector('.t')); }
+        else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activateTab(t.id); }
+      });
       d.addEventListener('auxclick', function (e) { if (e.button === 1) closeTab(t.id); });
       tabStrip.appendChild(d);
     });
@@ -3883,6 +3928,37 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
     if (id === activeId || !tabs.some(t => t.id === id)) return;
     snapshot(activeTab()); park(activeTab());
     activeId = id; restore(activeTab()); renderTabs();
+  }
+  function beginRenameTab(tab, label) {
+    if (!tab || !label || !label.isConnected || label.parentElement.querySelector('.rename-input')) return;
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'rename-input';
+    input.maxLength = 40;
+    input.setAttribute('aria-label', 'Tab title');
+    input.value = tab.title;
+    label.replaceWith(input);
+    input.addEventListener('click', function (event) { event.stopPropagation(); });
+    var finished = false;
+    function finish(save) {
+      if (finished) return;
+      finished = true;
+      var value = input.value.trim().slice(0, 40);
+      if (save && value) {
+        tab.title = value;
+        tab.customTitle = true;
+      }
+      renderTabs();
+      saveTabSession();
+    }
+    input.addEventListener('keydown', function (event) {
+      event.stopPropagation();
+      if (event.key === 'Enter') { event.preventDefault(); finish(true); }
+      else if (event.key === 'Escape') { event.preventDefault(); finish(false); }
+    });
+    input.addEventListener('blur', function () { finish(true); });
+    input.focus();
+    input.select();
   }
   function newTab(silent) {
     if (tabs.length >= MAX_TABS) { toast('Tab limit reached (' + MAX_TABS + ')', 'error'); return; }
@@ -3912,7 +3988,15 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
     var i = tabs.findIndex(function (t) { return t.id === activeId; });
     activateTab(tabs[(i + d + tabs.length) % tabs.length].id);
   }
-  NT.onContentChanged = function (title) { var t = activeTab(); if (t) { t.title = (title || 'New tab').slice(0, 40); renderTabs(); } };
+  NT.onContentChanged = function (title) {
+    var t = activeTab();
+    if (t) {
+      t.title = String(title || 'New tab').slice(0, 40);
+      t.customTitle = false;
+      t.fileName = '';
+      renderTabs();
+    }
+  };
   NT.finishBackgroundText = function (area, file, text, encoded) {
     var t = tabs.find(t => t.id === area.dataset.tabId);
     if (!t || !t.snap || t.snap.file !== file) return;
@@ -3927,7 +4011,39 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
       t.area.replaceChildren(pre);
     }
   };
-  NT.onUrlLoaded = function (u) { addRecent(u); NT.onContentChanged(hostOf(u)); updateStar(); };
+  NT.onUrlLoaded = function (u) { addRecent(u); NT.onContentChanged(friendlyUrlTitle(u)); updateStar(); };
+  NT.onLocalFileOpened = function (file) {
+    var tab = activeTab();
+    if (!tab || !file || typeof file.slice !== 'function') return;
+    var tabId = tab.id;
+    var fallbackTitle = String(file.name || 'Local file').slice(0, 40);
+    tab.fileName = String(file.name || 'Local file').slice(0, 255);
+    file.slice(0, 65536).text().then(function (sample) {
+      var match = sample.match(/<title\b[^>]*>([\s\S]*?)<\/title\s*>/i);
+      if (!match) return;
+      var titleText = match[1].replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+      var decoder = document.createElement('textarea');
+      decoder.innerHTML = titleText;
+      titleText = decoder.value.trim().replace(/\s+/g, ' ').slice(0, 40);
+      var currentTab = tabs.find(function (item) { return item.id === tabId; });
+      if (!titleText || !currentTab || currentTab.customTitle || currentTab.title !== fallbackTitle) return;
+      currentTab.title = titleText;
+      renderTabs();
+    }).catch(function () {});
+  };
+  NT.onFrameTitle = function (frame) {
+    try {
+      var pageTitle = String(frame.contentDocument && frame.contentDocument.title || '').trim().replace(/\s+/g, ' ');
+      if (!pageTitle || pageTitle.length < 2) return;
+      var area = frame.closest('.preview-area');
+      var tab = area && tabs.find(function (item) { return item.id === area.dataset.tabId; });
+      if (!tab || tab.customTitle || tab.title === pageTitle) return;
+      tab.title = pageTitle.slice(0, 40);
+      renderTabs();
+    } catch (error) {
+      // Cross-origin pages intentionally cannot expose their document title to the workspace.
+    }
+  };
   el('newTabBtn').addEventListener('click', function () { newTab(); });
 
   // -----------------------------------------------------
