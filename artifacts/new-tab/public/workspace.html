@@ -2181,15 +2181,24 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
     previewArea.innerHTML = '';
     const f = document.createElement('iframe');
     if (sandbox != null) f.setAttribute('sandbox', sandbox);
-    if (options && options.pointerLock) f.setAttribute('allow', 'pointer-lock');
     f.setAttribute('tabindex', '0');
     f.setAttribute('title', title || 'Viewer');
     f.setAttribute('referrerpolicy', 'no-referrer');
     f.addEventListener('load', function () {
       if (typeof NT.onFrameTitle === 'function') NT.onFrameTitle(f);
+      if (options && options.pointerLock &&
+          (document.activeElement === f || document.activeElement === document.body ||
+            document.activeElement === document.documentElement)) {
+        try { f.focus({ preventScroll: true }); } catch (error) { f.focus(); }
+      }
     });
     f.src = src;
     previewArea.appendChild(f);
+    if (options && options.pointerLock) {
+      // The load button retains focus otherwise, so WASD and other game keys
+      // can land on the desk instead of the embedded page.
+      try { f.focus({ preventScroll: true }); } catch (error) { f.focus(); }
+    }
     return f;
   }
   NT.makeFrame = makeFrame;
@@ -3102,7 +3111,6 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
     d.head.appendChild(st);
     const f = d.createElement('iframe');
     f.setAttribute('sandbox', 'allow-scripts allow-forms allow-popups allow-pointer-lock' + (/^https?:/i.test(targetUrl) ? ' allow-same-origin' : ''));
-    if (/^https?:/i.test(targetUrl)) f.setAttribute('allow', 'pointer-lock');
     f.src = targetUrl;
     d.body.appendChild(f);
     points += 10;
