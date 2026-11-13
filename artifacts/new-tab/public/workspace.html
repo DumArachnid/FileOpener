@@ -2009,6 +2009,7 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
     if (helpAnchor && !helpAnchor.contains(e.target) && !helpTip.contains(e.target)) closeControlHelp();
   });
   document.addEventListener('keydown', function (e) {
+    if (window.NT && window.NT.isViewerInputActive && window.NT.isViewerInputActive()) return;
     if (e.key === 'Escape' && helpAnchor) {
       closeControlHelp(); e.preventDefault(); e.stopImmediatePropagation();
     } else if (e.key === 'Tab' && helpAnchor) closeControlHelp();
@@ -2181,6 +2182,7 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
     const f = document.createElement('iframe');
     if (sandbox != null) f.setAttribute('sandbox', sandbox);
     if (options && options.pointerLock) f.setAttribute('allow', 'pointer-lock');
+    f.setAttribute('tabindex', '0');
     f.setAttribute('title', title || 'Viewer');
     f.setAttribute('referrerpolicy', 'no-referrer');
     f.addEventListener('load', function () {
@@ -3236,6 +3238,7 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
   // ---------- Hotkeys ----------
   let escapeCount = 0, escapeTimer;
   document.addEventListener('keydown', e => {
+    if (NT.isViewerInputActive && NT.isViewerInputActive()) return;
     const a = document.activeElement;
     if (panicHotkey.value && e.key.toLowerCase() === panicHotkey.value.toLowerCase() && !e.ctrlKey && !e.metaKey && !e.altKey && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) {
       e.preventDefault(); panicBtn.click();
@@ -3902,7 +3905,9 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
   }
   window.addEventListener('resize', hideTabPreview);
   window.addEventListener('scroll', hideTabPreview, true);
-  document.addEventListener('keydown', function (event) { if (event.key === 'Escape') hideTabPreview(); });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && !(NT.isViewerInputActive && NT.isViewerInputActive())) hideTabPreview();
+  });
   document.addEventListener('visibilitychange', function () { if (document.hidden) hideTabPreview(); });
   function snapshot(t) {
     if (!t) return;
@@ -4694,6 +4699,8 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
   el('paletteBtn').addEventListener('click', openPalette);
 
   document.addEventListener('keydown', function (e) {
+    // Leave gameplay keys to the active viewer instead of treating them as desk commands.
+    if (NT.isViewerInputActive && NT.isViewerInputActive()) return;
     if (recordingShortcut) {
       if (e.key === 'Escape') {
         e.preventDefault(); e.stopImmediatePropagation();
@@ -5698,6 +5705,12 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
       active.closest && active.closest('.preview-area'));
   }
   NT.isViewerIframeFocused = isViewerIframeFocused;
+  function isViewerInputActive() {
+    if (isViewerIframeFocused()) return true;
+    var lockedElement = document.pointerLockElement;
+    return !!(lockedElement && lockedElement.closest && lockedElement.closest('.preview-area'));
+  }
+  NT.isViewerInputActive = isViewerInputActive;
   function publishBackgroundSleepState(reason) {
     document.dispatchEvent(new CustomEvent('study-desk-background-sleep', {
       detail: { sleeping: backgroundSleeping, reason: reason }
