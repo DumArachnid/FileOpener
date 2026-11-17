@@ -5742,7 +5742,7 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
       setBackgroundSleeping(true, 'hidden');
       return;
     }
-    if (isViewerIframeFocused()) return;
+    if (isViewerInputActive()) return;
     var remaining = BACKGROUND_IDLE_MS - (Date.now() - lastWorkspaceActivity);
     if (remaining <= 0) {
       setBackgroundSleeping(true, 'idle');
@@ -5750,7 +5750,8 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
     }
     idleSleepTimer = setTimeout(function () {
       idleSleepTimer = null;
-      if (!document.hidden && Date.now() - lastWorkspaceActivity >= BACKGROUND_IDLE_MS) {
+      if (!document.hidden && !isViewerInputActive() &&
+          Date.now() - lastWorkspaceActivity >= BACKGROUND_IDLE_MS) {
         setBackgroundSleeping(true, 'idle');
       } else {
         scheduleIdleSleep();
@@ -5798,6 +5799,9 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
   };
   ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll', 'focusin'].forEach(function (type) {
     document.addEventListener(type, noteWorkspaceActivity, { passive: true, capture: true });
+  });
+  document.addEventListener('pointerlockchange', function (event) {
+    noteWorkspaceActivity(event);
   });
   document.addEventListener('pointermove', noteWorkspaceActivity, { passive: true });
   document.addEventListener('visibilitychange', function () {
@@ -5918,7 +5922,7 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
     }
     function scheduleScreenSleep() {
       clearIdleTimer();
-      if (!autoEnabled || locked || document.hidden || isViewerIframeFocused()) return;
+      if (!autoEnabled || locked || document.hidden || isViewerInputActive()) return;
       var remaining = sleepDuration() - (Date.now() - lastActivity);
       if (remaining <= 0) {
         enterScreenSleep('idle');
@@ -5926,7 +5930,8 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
       }
       idleTimer = setTimeout(function () {
         idleTimer = null;
-        if (Date.now() - lastActivity >= sleepDuration() && !document.hidden && autoEnabled && !locked) {
+        if (Date.now() - lastActivity >= sleepDuration() && !document.hidden &&
+            autoEnabled && !locked && !isViewerInputActive()) {
           enterScreenSleep('idle');
         } else scheduleScreenSleep();
       }, remaining);
@@ -5994,6 +5999,11 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
     }
     function onWorkspaceActivity(event) {
       if (document.hidden) return;
+      if (!locked && isViewerInputActive()) {
+        lastActivity = Date.now();
+        scheduleScreenSleep();
+        return;
+      }
       if (!locked && autoEnabled && Date.now() - lastActivity >= sleepDuration()) enterScreenSleep('idle');
       if (locked) {
         shouldRevealOrWake(event);
