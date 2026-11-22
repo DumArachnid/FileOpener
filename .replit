@@ -2,7 +2,8 @@ modules = ["nodejs-24", "python-base-3.13", "postgresql-16"]
 
 [deployment]
 router = "application"
-deploymentTarget = "cloudrun"
+deploymentTarget = "static"
+publicDir = "artifacts/new-tab/public/workspace.html"
 
 [deployment.postBuild]
 args = ["pnpm", "store", "prune"]
