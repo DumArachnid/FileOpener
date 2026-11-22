@@ -3,7 +3,7 @@ modules = ["nodejs-24", "python-base-3.13", "postgresql-16"]
 [deployment]
 router = "application"
 deploymentTarget = "static"
-publicDir = "artifacts/new-tab/public/workspace.html"
+publicDir = "artifacts/new-tab/dist/public"
 
 [deployment.postBuild]
 args = ["pnpm", "store", "prune"]
