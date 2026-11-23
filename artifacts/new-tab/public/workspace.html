@@ -982,9 +982,12 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
 <details class="sidebar-group" id="grp-music">
 <summary><i data-ic="music"></i>Music player</summary>
 <div class="sidebar-group-content">
-<p class="small muted tight">Play MP3 or OGG files from this device. Files stay local and are not uploaded.</p>
+<div class="control-help">
+<label for="musicFileInput" style="flex:1;margin:0">Choose audio files</label>
+<button type="button" class="help-trigger" data-help="musicPlayerHelp" aria-label="About the music player" aria-describedby="musicPlayerHelp" aria-expanded="false">?</button>
+</div>
+<p id="musicPlayerHelp" class="sr-only">Select one or more local MP3 or OGG files to build a temporary playback queue. Tracks play in this browser and are not uploaded or saved to your account. Choose them again after reloading the page.</p>
 <div>
-<label for="musicFileInput">Choose audio files</label>
 <input id="musicFileInput" type="file" accept=".mp3,.ogg,audio/mpeg,audio/ogg" multiple>
 </div>
 <div id="musicNowPlaying" class="small muted" role="status" aria-live="polite">No tracks selected.</div>
