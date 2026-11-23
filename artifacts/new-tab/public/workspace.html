@@ -375,6 +375,7 @@ html.glass-mode .admin-section-count {
 .tab-peek-card p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .tab-peek-card small { display: block; margin-top: 8px; overflow: hidden; color: var(--text); font-family: var(--mono); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
 .preview-area iframe, .preview-area img, .preview-area video { width: 100%; height: 100%; border: 0; display: block; object-fit: contain; background: var(--bg); }
+.preview-area img.pixelated-upscale { image-rendering: pixelated; image-rendering: crisp-edges; }
 .preview-area audio { width: min(560px, 90%); }
 .preview-area pre { width: 100%; height: 100%; margin: 0; padding: 20px; white-space: pre-wrap; word-break: break-word; overflow: auto; font-size: var(--font-size, 14px); font-family: var(--mono); line-height: 1.6; background: var(--panel); align-self: stretch; }
 .extension-input-dialog { width: min(560px, calc(100% - 32px)); max-width: 560px; max-height: 85vh; padding: 0; overflow: hidden; border: 1.5px solid var(--border-strong); border-radius: 14px; background: var(--panel); color: var(--text); box-shadow: 5px 5px 0 var(--ink-shadow); }
@@ -3382,6 +3383,36 @@ website.com</pre>
   NT.pickFile = () => fileInput.click();
 
   const LARGE_HTML_FILE_BYTES = 5 * 1024 * 1024;
+  let trackedPreviewImage = null;
+  let previewImageScaleObserver = null;
+  function clearPreviewImageScaling() {
+    if (previewImageScaleObserver) previewImageScaleObserver.disconnect();
+    previewImageScaleObserver = null;
+    if (trackedPreviewImage) trackedPreviewImage.classList.remove('pixelated-upscale');
+    trackedPreviewImage = null;
+  }
+  function updatePreviewImageScaling() {
+    const image = previewArea && previewArea.querySelector('img');
+    if (!image) { clearPreviewImageScaling(); return; }
+    const file = V.file;
+    const isVector = !!(file && (/^image\/svg\+xml$/i.test(file.type || '') || /\.svg$/i.test(file.name || '')));
+    if (isVector) { clearPreviewImageScaling(); return; }
+    if (image !== trackedPreviewImage) {
+      clearPreviewImageScaling();
+      trackedPreviewImage = image;
+      image.addEventListener('load', updatePreviewImageScaling, { once: true });
+      if (typeof ResizeObserver === 'function') {
+        previewImageScaleObserver = new ResizeObserver(updatePreviewImageScaling);
+        previewImageScaleObserver.observe(previewArea);
+      }
+    }
+    if (!image.naturalWidth || !image.naturalHeight || !previewArea) return;
+    const area = previewArea.getBoundingClientRect();
+    if (!area.width || !area.height) return;
+    const scale = Math.min(area.width / image.naturalWidth, area.height / image.naturalHeight);
+    image.classList.toggle('pixelated-upscale', scale > 1.05);
+  }
+  window.addEventListener('resize', updatePreviewImageScaling);
   function isHtmlFile(file) {
     return /^text\/html$/i.test(file.type || '') || /\.html?$/i.test(file.name || '');
   }
@@ -3444,6 +3475,7 @@ website.com</pre>
             : 'other';
     NT.trackEvent('workspace_file_opened', { file_kind: fileKind });
     revokeCurrent();
+    clearPreviewImageScaling();
     V.file = file; V.isText = false; V.isHTML = false; V.saved = null;
     editorPanel.classList.add('hidden');
     setStatus(file.name + ' \u2022 ' + bytesToSize(file.size), 'Not saved');
@@ -3455,6 +3487,7 @@ website.com</pre>
       previewArea.innerHTML = '';
       const img = document.createElement('img'); img.src = V.blobURL; img.alt = file.name;
       previewArea.appendChild(img);
+      updatePreviewImageScaling();
       updateActions(true);
     } else if (isWebmFile(file)) {
       renderWebmFile(file);
@@ -4617,6 +4650,7 @@ website.com</pre>
       }
     }
     previewArea.dataset.viewerLoaded = 'true';
+    updatePreviewImageScaling();
     trimMemory();
     updateStar();
   }
