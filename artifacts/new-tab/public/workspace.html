@@ -1168,7 +1168,11 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
 <p>Use translucent, softly blurred panels. The effect follows your chosen colors and is most visible with a colorful background.</p>
 <div class="glass-blur-control">
 <label for="glassBlurSlider">Blur strength</label><span class="glass-blur-value" id="glassBlurValue">22 px</span>
-<input type="range" id="glassBlurSlider" min="4" max="36" step="2" value="22" aria-label="Frosted glass blur strength">
+<input type="range" id="glassBlurSlider" min="2" max="36" step="2" value="22" aria-label="Frosted glass blur strength">
+</div>
+<div class="glass-blur-control">
+<label for="glassTransparencySlider">Glass transparency</label><span class="glass-blur-value" id="glassTransparencyValue">58%</span>
+<input type="range" id="glassTransparencySlider" min="10" max="85" step="5" value="58" aria-label="Frosted glass transparency">
 </div>
 </div>
 
@@ -2203,6 +2207,7 @@ website.com</pre>
   const idleTimer = el('idleTimer'), presetSelect = el('presetSelect'), tabLookSelect = el('tabLookSelect');
   const opacitySlider = el('opacitySlider'), opacityVal = el('opacityVal');
   const glassModeToggle = el('glassModeToggle'), glassBlurSlider = el('glassBlurSlider'), glassBlurValue = el('glassBlurValue');
+  const glassTransparencySlider = el('glassTransparencySlider'), glassTransparencyValue = el('glassTransparencyValue');
   const wallpaperImage = el('wallpaperImage');
   const wallpaperUrlInput = el('wallpaperUrlInput'), wallpaperFileInput = el('wallpaperFileInput');
   const applyWallpaperUrlBtn = el('applyWallpaperUrlBtn'), clearWallpaperBtn = el('clearWallpaperBtn');
@@ -2458,16 +2463,26 @@ website.com</pre>
     const channels = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
     return 'rgb(' + channels.join(' ') + ' / ' + alpha + ')';
   }
+  function applyGlassTransparency(value) {
+    const stored = value === undefined ? localStorage.getItem('disguise_glass_transparency') : value;
+    const fallback = lum(colors.panel) < 0.18 ? 44 : 58;
+    const parsed = stored == null || stored === '' ? fallback : Number(stored);
+    const safeTransparency = Number.isFinite(parsed) ? Math.min(85, Math.max(10, Math.round(parsed / 5) * 5)) : fallback;
+    const fill = 1 - safeTransparency / 100;
+    const r = document.documentElement.style;
+    r.setProperty('--glass-panel', hexRgba(colors.panel, fill.toFixed(2)));
+    r.setProperty('--glass-card', hexRgba(colors.panel, (fill * 0.67).toFixed(2)));
+    r.setProperty('--glass-input', hexRgba(colors.bg, (fill * 0.8).toFixed(2)));
+    glassTransparencySlider.value = String(safeTransparency);
+    glassTransparencyValue.textContent = safeTransparency + '%';
+  }
   function applyColors() {
     const r = document.documentElement.style;
     r.setProperty('--accent', colors.accent);
     r.setProperty('--bg', colors.bg);
     r.setProperty('--panel', colors.panel);
     r.setProperty('--text', colors.text);
-    const darkPanel = lum(colors.panel) < 0.18;
-    r.setProperty('--glass-panel', hexRgba(colors.panel, darkPanel ? '.56' : '.42'));
-    r.setProperty('--glass-card', hexRgba(colors.panel, darkPanel ? '.38' : '.28'));
-    r.setProperty('--glass-input', hexRgba(colors.bg, darkPanel ? '.42' : '.34'));
+    applyGlassTransparency();
     const readableOn = bg => contrast(bg, '#ffffff') >= contrast(bg, '#000000') ? '#ffffff' : '#000000';
     r.setProperty('--on-accent', readableOn(colors.accent));
     const hover = '#' + [1, 3, 5].map(i => Math.round(parseInt(colors.accent.slice(i, i + 2), 16) * 0.84).toString(16).padStart(2, '0')).join('');
@@ -2485,16 +2500,18 @@ website.com</pre>
     hint.className = 'small' + (ratio < 4.5 ? ' bad' : '');
     hint.textContent = 'Text contrast ' + ratio.toFixed(1) + ':1' + (ratio < 4.5 ? ' (hard to read, try more contrast)' : '');
   }
-  function applyGlassMode(enabled, blur) {
+  function applyGlassMode(enabled, blur, transparency) {
     const on = enabled === undefined ? localStorage.getItem('disguise_glass_enabled') === 'true' : enabled === true || enabled === 'true';
     const storedBlur = blur === undefined ? localStorage.getItem('disguise_glass_blur') : blur;
     const parsedBlur = storedBlur == null || storedBlur === '' ? 22 : Number(storedBlur);
-    const safeBlur = Number.isFinite(parsedBlur) ? Math.min(36, Math.max(4, Math.round(parsedBlur / 2) * 2)) : 22;
+    const safeBlur = Number.isFinite(parsedBlur) ? Math.min(36, Math.max(2, Math.round(parsedBlur / 2) * 2)) : 22;
     document.documentElement.classList.toggle('glass-mode', on);
     document.documentElement.style.setProperty('--glass-blur', safeBlur + 'px');
+    applyGlassTransparency(transparency);
     glassModeToggle.checked = on;
     glassBlurSlider.value = String(safeBlur);
     glassBlurSlider.disabled = !on;
+    glassTransparencySlider.disabled = !on;
     glassBlurValue.textContent = safeBlur + ' px';
   }
   const WALLPAPER_DB_NAME = 'study-desk-wallpapers';
@@ -3163,11 +3180,15 @@ website.com</pre>
   opacitySlider.addEventListener('input', () => applyOpacity());
   glassModeToggle.addEventListener('change', () => {
     localStorage.setItem('disguise_glass_enabled', String(glassModeToggle.checked));
-    applyGlassMode(glassModeToggle.checked, glassBlurSlider.value);
+    applyGlassMode(glassModeToggle.checked, glassBlurSlider.value, glassTransparencySlider.value);
   });
   glassBlurSlider.addEventListener('input', () => {
     localStorage.setItem('disguise_glass_blur', glassBlurSlider.value);
-    applyGlassMode(glassModeToggle.checked, glassBlurSlider.value);
+    applyGlassMode(glassModeToggle.checked, glassBlurSlider.value, glassTransparencySlider.value);
+  });
+  glassTransparencySlider.addEventListener('input', () => {
+    localStorage.setItem('disguise_glass_transparency', glassTransparencySlider.value);
+    applyGlassMode(glassModeToggle.checked, glassBlurSlider.value, glassTransparencySlider.value);
   });
   applyWallpaperUrlBtn.addEventListener('click', async () => {
     const url = normalizeWallpaperUrl(wallpaperUrlInput.value);
@@ -5324,7 +5345,7 @@ website.com</pre>
       applyFontSize(true);
     }
     if (changed('disguise_opacity')) applyOpacity(localStorage.getItem('disguise_opacity') || '1');
-    if (changed('disguise_glass_enabled') || changed('disguise_glass_blur')) {
+    if (changed('disguise_glass_enabled') || changed('disguise_glass_blur') || changed('disguise_glass_transparency')) {
       applyGlassMode();
     }
     if (changed('disguise_wallpaper_url')) loadWallpaper();
@@ -6185,7 +6206,7 @@ website.com</pre>
   var syncBusy = false;
   var syncKeys = [
     'disguise_colors', 'disguise_custom_fonts', 'disguise_font', 'disguise_main_font',
-    'disguise_hotkey', 'disguise_idle', 'disguise_opacity', 'disguise_glass_enabled', 'disguise_glass_blur',
+    'disguise_hotkey', 'disguise_idle', 'disguise_opacity', 'disguise_glass_enabled', 'disguise_glass_blur', 'disguise_glass_transparency',
     'disguise_wallpaper_url', 'disguise_wallpaper_opacity', 'disguise_options_hidden',
     'disguise_paniclink', 'disguise_sidebar_order', 'disguise_shortcuts',
     'disguise_tab_memory_limit', 'disguise_theme', 'disguise_timer_minutes',
