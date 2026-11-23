@@ -651,15 +651,15 @@ html.glass-mode .account-dialog, html.glass-mode .admin-dialog, html.glass-mode 
 .site-announcement-banner { position: fixed; top: 0; right: 0; left: 0; z-index: var(--z-announcement); display: flex; align-items: center; gap: 12px; width: 100%; max-height: min(180px, 40dvh); overflow: auto; padding: 12px 16px; border: 0; border-bottom: 1.5px solid var(--accent-hover); border-radius: 0; background: var(--accent); color: var(--on-accent); animation: announcement-enter .42s var(--ease) both; }
 .site-announcement-banner[hidden] { display: none !important; }
 .site-announcement-banner.is-leaving { animation: announcement-exit .28s ease-in both; pointer-events: none; }
-.share-support-banner { position: fixed; top: calc(var(--announcement-offset, 0px) + 12px); left: 50%; z-index: var(--z-toast); display: flex; align-items: center; gap: 12px; width: min(660px, calc(100vw - 24px)); padding: 10px 12px; border: 1.5px solid var(--border-strong); border-radius: 12px; background: var(--panel); color: var(--text); box-shadow: 3px 3px 0 var(--ink-shadow); transform: translateX(-50%); animation: share-support-in .22s var(--ease) both; }
+.share-support-banner { position: fixed; top: auto; right: 12px; bottom: calc(80px + var(--announcement-offset, 0px)); left: auto; z-index: var(--z-toast); display: flex; align-items: center; gap: 12px; width: min(520px, calc(100vw - 24px)); padding: 10px 12px; border: 1.5px solid var(--border-strong); border-radius: 12px; background: var(--panel); color: var(--text); box-shadow: 3px 3px 0 var(--ink-shadow); animation: share-support-in .22s var(--ease) both; }
 .share-support-banner[hidden] { display: none !important; }
 .share-support-banner.is-leaving { animation: share-support-out .22s ease-in both; pointer-events: none; }
 .share-support-copy { flex: 1; min-width: 0; margin: 0; font-size: 12px; line-height: 1.45; }
 .share-support-actions { display: flex; align-items: center; gap: 6px; flex: none; }
 .share-support-dismiss { width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: 1px solid var(--border); border-radius: 8px; background: var(--input-bg); color: var(--muted); cursor: pointer; }
 .share-support-dismiss:hover { background: var(--accent-soft); color: var(--accent-ink); }
-@keyframes share-support-in { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
-@keyframes share-support-out { to { opacity: 0; transform: translate(-50%, -8px); } }
+@keyframes share-support-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes share-support-out { to { opacity: 0; transform: translateY(8px); } }
 .site-announcement-label { flex: none; font-size: 10px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
 .site-announcement-message { min-width: 0; overflow-wrap: anywhere; font-size: 13px; line-height: 1.45; }
 .app.has-announcement { padding-top: var(--announcement-offset, 52px); }
