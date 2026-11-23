@@ -120,7 +120,7 @@ html.glass-mode .side-head { background: var(--glass-panel); -webkit-backdrop-fi
 h2 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -.01em; }
 h3 { margin: 0; }
 label { font-size: 11.5px; font-weight: 600; color: var(--muted); display: block; margin-bottom: 4px; letter-spacing: .01em; }
-#clockDisplay { background: var(--text); color: var(--bg); font-family: var(--mono); font-weight: 500; font-size: 12.5px; padding: 6px 10px; border-radius: 8px; letter-spacing: .5px; line-height: 1; }
+#clockDisplay { background: var(--clock-bg, var(--text)); color: var(--clock-ink, var(--bg)); font-family: var(--mono); font-weight: 500; font-size: 12.5px; padding: 6px 10px; border-radius: 8px; letter-spacing: .5px; line-height: 1; }
 #batteryDisplay { background: var(--accent-soft); color: var(--text); border: 1px solid var(--border-strong); font-family: var(--mono); font-weight: 600; font-size: 11px; padding: 5px 7px; border-radius: 7px; line-height: 1; white-space: nowrap; }
 #batteryDisplay[hidden] { display: none; }
 
@@ -2535,6 +2535,8 @@ website.com</pre>
     r.setProperty('--danger-hover', dangerHover);
     applyGlassTransparency();
     const readableOn = bg => contrast(bg, '#ffffff') >= contrast(bg, '#000000') ? '#ffffff' : '#000000';
+    r.setProperty('--clock-bg', colors.text);
+    r.setProperty('--clock-ink', readableOn(colors.text));
     r.setProperty('--on-accent', readableOn(colors.accent));
     const hover = '#' + [1, 3, 5].map(i => Math.round(parseInt(colors.accent.slice(i, i + 2), 16) * 0.84).toString(16).padStart(2, '0')).join('');
     r.setProperty('--on-accent-hover', readableOn(hover));
