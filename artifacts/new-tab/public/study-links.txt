@@ -1,0 +1,16 @@
+# Offline Study Desk links
+# This file is bundled from the public folder and read when the local-link button is used.
+# Put a title on one line, then one or more URLs on following lines.
+# Multiple URLs under one title become Title0, Title1, and so on.
+
+Khan Academy
+https://www.khanacademy.org/
+
+NASA
+https://www.nasa.gov/
+
+Library of Congress
+https://www.loc.gov/
+
+Smithsonian
+https://www.si.edu/

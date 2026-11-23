@@ -1197,18 +1197,16 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
 </section>
 <section class="session-restore-settings" aria-labelledby="offlineStudyLinksTitle">
 <strong class="small" id="offlineStudyLinksTitle">Offline study links</strong>
-<p class="small muted">Import a plain-text list so random study links still work when the server is unavailable. Each name goes on its own line, followed by one or more URLs.</p>
+<p class="small muted">The offline fallback reads the bundled <span class="mono">public/study-links.txt</span> file. Each name goes on its own line, followed by one or more URLs.</p>
 <pre class="mono tiny" style="white-space:pre-wrap;overflow-wrap:anywhere;margin:0">ExampleName0
 web.com
 ExampleName1
 website.com</pre>
 <p class="small muted">If one name is followed by multiple URLs, Study Desk labels them Name0, Name1, and so on.</p>
-<label class="btn sm" for="offlineStudyLinksFile"><i data-ic="upload"></i>Import .txt file</label>
-<input id="offlineStudyLinksFile" type="file" accept=".txt,text/plain" class="sr-only">
-<div class="small muted" id="offlineStudyLinksStatus" role="status" aria-live="polite">No offline study links loaded.</div>
+<div class="small muted" id="offlineStudyLinksStatus" role="status" aria-live="polite">The bundled list loads the first time you request a local link.</div>
 <div class="flex">
-<button class="btn sm" id="addOfflineStudyLinkBtn" type="button" disabled>Add a random local link</button>
-<button class="btn sm danger-ghost" id="clearOfflineStudyLinksBtn" type="button" disabled>Clear file</button>
+<button class="btn sm" id="addOfflineStudyLinkBtn" type="button">Add a random local link</button>
+<button class="btn sm danger-ghost" id="clearOfflineStudyLinksBtn" type="button" disabled>Clear saved copy</button>
 </div>
 </section>
 <section class="screen-sleep-settings" aria-labelledby="screenSleepSettingsTitle">
@@ -3390,14 +3388,15 @@ website.com</pre>
   var randomLinkCooldownUntil = 0;
   var randomLinkCooldownTimer = null;
   var randomLinkDefaultTitle = randomLinkButton.title || 'Add a random curated link to bookmarks';
-  var OFFLINE_STUDY_LINKS_KEY = 'study_desk_offline_study_links_v1';
+  var PUBLIC_STUDY_LINKS_CACHE_KEY = 'study_desk_public_study_links_cache_v1';
   var offlineStudyLinkButton = el('offlineStudyLinkBtn');
-  var offlineStudyLinksFile = el('offlineStudyLinksFile');
   var offlineStudyLinksStatus = el('offlineStudyLinksStatus');
   var offlineStudyLinkAddButton = el('addOfflineStudyLinkBtn');
   var clearOfflineStudyLinksButton = el('clearOfflineStudyLinksBtn');
+  var offlineStudyLinksLoaded = null;
+  var offlineStudyLinksLoadPromise = null;
   function getOfflineStudyLinks() {
-    return NT.getJSON(OFFLINE_STUDY_LINKS_KEY, []).filter(function (link) {
+    return NT.getJSON(PUBLIC_STUDY_LINKS_CACHE_KEY, []).filter(function (link) {
       return link && typeof link.title === 'string' && link.title.trim() &&
         typeof link.url === 'string' && safeUrl(link.url);
     }).map(function (link) {
@@ -3405,23 +3404,58 @@ website.com</pre>
     });
   }
   function updateOfflineStudyLinksStatus(message) {
-    var links = getOfflineStudyLinks();
-    var hasLinks = links.length > 0;
-    offlineStudyLinkButton.disabled = !hasLinks;
-    offlineStudyLinkAddButton.disabled = !hasLinks;
-    clearOfflineStudyLinksButton.disabled = !hasLinks;
+    var cachedLinks = getOfflineStudyLinks();
+    offlineStudyLinkButton.disabled = false;
+    offlineStudyLinkAddButton.disabled = false;
+    clearOfflineStudyLinksButton.disabled = !cachedLinks.length;
     offlineStudyLinksStatus.textContent = message ||
-      (hasLinks ? links.length + ' offline study link' + (links.length === 1 ? '' : 's') + ' saved in this browser.' : 'No offline study links loaded.');
+      (offlineStudyLinksLoaded
+        ? offlineStudyLinksLoaded.length + ' link' + (offlineStudyLinksLoaded.length === 1 ? '' : 's') + ' loaded from public/study-links.txt.'
+        : cachedLinks.length
+          ? cachedLinks.length + ' cached study link' + (cachedLinks.length === 1 ? '' : 's') + ' ready; the bundled public file refreshes on first use.'
+          : 'Loads public/study-links.txt when you request a local link. A saved copy stays in this browser.');
   }
-  function addRandomOfflineStudyLink(silentWhenEmpty) {
-    var candidates = getOfflineStudyLinks().filter(function (link) {
+  function loadOfflineStudyLinks() {
+    if (offlineStudyLinksLoaded) return Promise.resolve(offlineStudyLinksLoaded);
+    if (offlineStudyLinksLoadPromise) return offlineStudyLinksLoadPromise;
+    var cachedLinks = getOfflineStudyLinks();
+    var fileUrl = new URL('study-links.txt', window.location.href).href;
+    offlineStudyLinksLoadPromise = fetch(fileUrl, {
+      headers: { Accept: 'text/plain' },
+      cache: 'no-cache',
+      credentials: 'same-origin'
+    }).then(function (response) {
+      if (!response.ok) throw new Error('Could not load public/study-links.txt (HTTP ' + response.status + ').');
+      return response.text();
+    }).then(function (text) {
+      var links = parseOfflineStudyLinks(text);
+      offlineStudyLinksLoaded = links;
+      var saved = NT.setJSON(PUBLIC_STUDY_LINKS_CACHE_KEY, links);
+      updateOfflineStudyLinksStatus(saved
+        ? links.length + ' link' + (links.length === 1 ? '' : 's') + ' loaded from public/study-links.txt and saved in this browser.'
+        : links.length + ' link' + (links.length === 1 ? '' : 's') + ' loaded from public/study-links.txt; browser storage could not cache them.');
+      return links;
+    }).catch(function (error) {
+      offlineStudyLinksLoaded = cachedLinks;
+      updateOfflineStudyLinksStatus(cachedLinks.length
+        ? 'The public file is unavailable; using the saved local copy (' + cachedLinks.length + ' links).'
+        : 'Could not load public/study-links.txt. Check that the file exists in the public folder.');
+      return cachedLinks;
+    }).finally(function () {
+      offlineStudyLinksLoadPromise = null;
+    });
+    return offlineStudyLinksLoadPromise;
+  }
+  async function addRandomOfflineStudyLink(silentWhenEmpty) {
+    var links = await loadOfflineStudyLinks();
+    var candidates = links.filter(function (link) {
       return !isBookmarked(safeUrl(link.url));
     });
     if (!candidates.length) {
       if (!silentWhenEmpty) {
-        toast(getOfflineStudyLinks().length
-          ? 'All imported study links are already bookmarked.'
-          : 'Import a .txt study-links file in Settings first.', 'error');
+        toast(links.length
+          ? 'All offline study links are already bookmarked.'
+          : 'No links are available in public/study-links.txt.', 'error');
       }
       return false;
     }
@@ -3492,39 +3526,22 @@ website.com</pre>
   }
   offlineStudyLinkButton.addEventListener('click', function () { addRandomOfflineStudyLink(false); });
   offlineStudyLinkAddButton.addEventListener('click', function () { addRandomOfflineStudyLink(false); });
-  offlineStudyLinksFile.addEventListener('change', async function () {
-    var file = offlineStudyLinksFile.files && offlineStudyLinksFile.files[0];
-    if (!file) return;
-    try {
-      if (file.size > 512 * 1024) throw new Error('Choose a text file smaller than 512 KB.');
-      var parsedLinks = parseOfflineStudyLinks(await file.text());
-      if (!NT.setJSON(OFFLINE_STUDY_LINKS_KEY, parsedLinks)) {
-        updateOfflineStudyLinksStatus('Could not save the links. Browser storage may be blocked or full.');
-        return;
-      }
-      updateOfflineStudyLinksStatus('Imported ' + parsedLinks.length + ' offline study link' +
-        (parsedLinks.length === 1 ? '' : 's') + ' from ' + file.name + '.');
-      toast('Offline study links are ready.');
-    } catch (error) {
-      updateOfflineStudyLinksStatus(error && error.message ? error.message : 'Could not read that text file.');
-    } finally {
-      offlineStudyLinksFile.value = '';
-    }
-  });
   clearOfflineStudyLinksButton.addEventListener('click', async function () {
     var confirmed = await NT.confirmDialog(
       'Clear offline study links?',
-      'This removes the imported link list from this browser. Your bookmarks are not changed.',
-      'Clear links',
+      'This removes the saved copy from this browser. The bundled public/study-links.txt file is not changed.',
+      'Clear copy',
       true
     );
     if (!confirmed) return;
-    if (NT.setJSON(OFFLINE_STUDY_LINKS_KEY, [])) {
+    if (NT.setJSON(PUBLIC_STUDY_LINKS_CACHE_KEY, [])) {
+      offlineStudyLinksLoaded = null;
       updateOfflineStudyLinksStatus();
-      toast('Offline study links cleared.');
+      toast('Saved offline study-link copy cleared.');
     }
   });
   updateOfflineStudyLinksStatus();
+  loadOfflineStudyLinks();
   function setRandomLinkCooldown(value) {
     var time = typeof value === 'number' ? value : Date.parse(value);
     if (!Number.isFinite(time) || time <= Date.now()) return false;
@@ -3551,13 +3568,13 @@ website.com</pre>
   randomLinkButton.addEventListener('click', async function () {
     var button = randomLinkButton;
     if (NT.isServerQuietHours()) {
-      if (!addRandomOfflineStudyLink(true)) {
-        toast(NT.serverQuietHoursMessage() + ' Import a .txt study-links file in Settings to use local links.', 'error');
+      if (!await addRandomOfflineStudyLink(true)) {
+        toast(NT.serverQuietHoursMessage() + ' Check the bundled public/study-links.txt file for local links.', 'error');
       }
       return;
     }
     if (window.location.protocol === 'file:') {
-      if (!addRandomOfflineStudyLink(true)) toast('Import a .txt study-links file in Settings to use random links offline.', 'error');
+      if (!await addRandomOfflineStudyLink(true)) toast('No cached links are available. The bundled public file needs a web server to load.', 'error');
       return;
     }
     button.disabled = true;
@@ -3586,7 +3603,7 @@ website.com</pre>
         throw randomLinkError;
       }
       if (!result || !result.link) {
-        if (addRandomOfflineStudyLink(true)) return;
+        if (await addRandomOfflineStudyLink(true)) return;
         toast('There are no active links in the curated list yet.', 'error');
         return;
       }
@@ -3602,7 +3619,7 @@ website.com</pre>
       }
       var serverUnavailableForLinks = isOfflineCopy || serverUnavailable || NT.isServerQuietHours() ||
         error && (error.name === 'TypeError' || error.name === 'AbortError' || Number(error.status) >= 500);
-      if (serverUnavailableForLinks && addRandomOfflineStudyLink(true)) return;
+      if (serverUnavailableForLinks && await addRandomOfflineStudyLink(true)) return;
       toast(error && error.message ? error.message : 'Could not get a random link. Check your connection.', 'error');
     } finally {
       button.removeAttribute('aria-busy');
