@@ -56,6 +56,7 @@
 html, body { height: 100%; margin: 0; font-family: var(--main-font); color: var(--text); background: var(--bg); transition: opacity .2s; font-size: 14px; }
 .wallpaper-layer { position: fixed; inset: 0; z-index: var(--z-texture); overflow: hidden; opacity: 0; pointer-events: none; transition: opacity .2s ease; }
 .wallpaper-layer img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.wallpaper-layer img.pixelated-upscale { image-rendering: pixelated; image-rendering: crisp-edges; }
 html.has-wallpaper .wallpaper-layer { opacity: var(--wallpaper-opacity, .8); }
 body::before { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: var(--z-texture); opacity: .5; mix-blend-mode: multiply;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 .09 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>"); }
@@ -204,6 +205,11 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 .timer.done { animation: pulse 0.8s ease-in-out 4; }
 .timer.done .ring-fg { stroke: #2f8f5b; }
 .timer-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; border: 1.5px solid var(--accent); background: var(--accent-soft); color: var(--accent); font-family: var(--mono); font-size: 12px; font-weight: 700; cursor: pointer; animation: pop .3s var(--ease); }
+.music-track-list { display: grid; gap: 5px; max-height: 140px; overflow-y: auto; }
+.music-track-item { justify-content: flex-start; min-width: 0; overflow: hidden; text-align: left; text-overflow: ellipsis; }
+.music-track-item[aria-current="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+.music-audio { display: block; width: 100%; min-width: 0; }
+.music-audio[hidden] { display: none; }
 
 /* lists (bookmarks, recents) */
 .list { display: flex; flex-direction: column; gap: 4px; }
@@ -969,6 +975,26 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
 <button class="btn primary" id="timerStartBtn" style="flex:1"><i data-ic="play"></i><span>Start</span></button>
 <button class="btn" id="timerResetBtn" title="Reset timer"><i data-ic="refresh"></i></button>
 </div>
+</div>
+</details>
+
+<!-- Local music player -->
+<details class="sidebar-group" id="grp-music">
+<summary><i data-ic="music"></i>Music player</summary>
+<div class="sidebar-group-content">
+<p class="small muted tight">Play MP3 or OGG files from this device. Files stay local and are not uploaded.</p>
+<div>
+<label for="musicFileInput">Choose audio files</label>
+<input id="musicFileInput" type="file" accept=".mp3,.ogg,audio/mpeg,audio/ogg" multiple>
+</div>
+<div id="musicNowPlaying" class="small muted" role="status" aria-live="polite">No tracks selected.</div>
+<audio id="musicAudio" class="music-audio" controls preload="metadata" hidden aria-label="Local music player"></audio>
+<div class="flex nowrap">
+<button class="btn sm" id="musicPrevBtn" type="button" disabled><i data-ic="arrowLeft"></i>Previous</button>
+<button class="btn sm" id="musicNextBtn" type="button" disabled>Next<i data-ic="arrowRight"></i></button>
+<button class="btn sm danger-ghost" id="musicClearBtn" type="button" disabled>Clear</button>
+</div>
+<div id="musicTrackList" class="music-track-list" role="group" aria-label="Selected music files"></div>
 </div>
 </details>
 
@@ -1983,6 +2009,7 @@ website.com</pre>
     keyboard: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01"/><path d="M10 8h.01"/><path d="M14 8h.01"/><path d="M18 8h.01"/><path d="M8 12h.01"/><path d="M12 12h.01"/><path d="M16 12h.01"/><path d="M7 16h10"/>',
     play: '<polygon points="6 3 20 12 6 21 6 3"/>',
     pause: '<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>',
+     music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
     trash: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
     edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
     copy: '<rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
@@ -2231,6 +2258,9 @@ website.com</pre>
   const app = el('app');
   let previewArea = el('previewArea');
   const fileInput = el('fileInput');
+  const musicFileInput = el('musicFileInput'), musicAudio = el('musicAudio');
+  const musicNowPlaying = el('musicNowPlaying'), musicTrackList = el('musicTrackList');
+  const musicPrevBtn = el('musicPrevBtn'), musicNextBtn = el('musicNextBtn'), musicClearBtn = el('musicClearBtn');
   NT.setPreviewArea = area => { previewArea = area; };
   const urlInput = el('urlInput'), loadUrlBtn = el('loadUrlBtn');
   const iframeWarning = el('iframeWarning');
@@ -2646,10 +2676,25 @@ website.com</pre>
     wallpaperStatus.textContent = message;
     wallpaperStatus.classList.toggle('bad', !!isError);
   }
-  function displayWallpaper(src, label, objectUrl) {
+  function isVectorWallpaper(src) {
+    try { return /\.svg$/i.test(new URL(src, location.href).pathname); }
+    catch (error) { return /\.svg(?:$|[?#])/i.test(String(src || '')); }
+  }
+  function updateWallpaperImageScaling() {
+    if (!wallpaperImage.naturalWidth || !wallpaperImage.naturalHeight) return;
+    if (wallpaperImage.dataset.vectorImage === 'true') {
+      wallpaperImage.classList.remove('pixelated-upscale');
+      return;
+    }
+    const scale = Math.max(window.innerWidth / wallpaperImage.naturalWidth, window.innerHeight / wallpaperImage.naturalHeight);
+    wallpaperImage.classList.toggle('pixelated-upscale', scale > 1.05);
+  }
+  window.addEventListener('resize', updateWallpaperImageScaling);
+  function displayWallpaper(src, label, objectUrl, vectorImage) {
     const token = ++wallpaperLoadToken;
     if (wallpaperObjectUrl && wallpaperObjectUrl !== objectUrl) URL.revokeObjectURL(wallpaperObjectUrl);
     wallpaperObjectUrl = objectUrl || null;
+    wallpaperImage.dataset.vectorImage = String(vectorImage === true || (vectorImage !== false && isVectorWallpaper(src)));
     return new Promise(resolve => {
       let finished = false;
       const finish = success => {
@@ -2658,6 +2703,7 @@ website.com</pre>
         wallpaperImage.onload = null;
         wallpaperImage.onerror = null;
         if (success) {
+          updateWallpaperImageScaling();
           document.documentElement.classList.add('has-wallpaper');
           updateWallpaperStatus(label, false);
           resolve(true);
@@ -2681,6 +2727,8 @@ website.com</pre>
     wallpaperImage.onload = null;
     wallpaperImage.onerror = null;
     wallpaperImage.removeAttribute('src');
+    wallpaperImage.classList.remove('pixelated-upscale');
+    delete wallpaperImage.dataset.vectorImage;
     document.documentElement.classList.remove('has-wallpaper');
     if (wallpaperObjectUrl) URL.revokeObjectURL(wallpaperObjectUrl);
     wallpaperObjectUrl = null;
@@ -2693,7 +2741,7 @@ website.com</pre>
       const file = await readWallpaperBlob();
       if (file instanceof Blob) {
         const objectUrl = URL.createObjectURL(file);
-        if (await displayWallpaper(objectUrl, 'Image file · saved on this device', objectUrl)) return;
+        if (await displayWallpaper(objectUrl, 'Image file · saved on this device', objectUrl, file.type === 'image/svg+xml' || /\.svg$/i.test(file.name || ''))) return;
         await deleteWallpaperBlob().catch(() => {});
         clearWallpaperDisplay();
       }
@@ -2708,7 +2756,7 @@ website.com</pre>
     wallpaperUrlInput.value = url;
     try {
       await verifyWallpaperImage(url);
-      await displayWallpaper(url, 'Image URL', null);
+      await displayWallpaper(url, 'Image URL', null, isVectorWallpaper(url));
     } catch (error) {
       updateWallpaperStatus(error.message || 'Could not load this wallpaper URL.', true);
     }
@@ -3255,7 +3303,7 @@ website.com</pre>
       await deleteWallpaperBlob();
       localStorage.setItem('disguise_wallpaper_url', url);
       wallpaperUrlInput.value = url;
-      const displayed = await displayWallpaper(url, 'Image URL', null);
+      const displayed = await displayWallpaper(url, 'Image URL', null, isVectorWallpaper(url));
       if (!displayed) throw new Error('Could not display that image.');
       toast('Wallpaper applied');
     } catch (error) {
@@ -3268,7 +3316,7 @@ website.com</pre>
     const file = wallpaperFileInput.files && wallpaperFileInput.files[0];
     wallpaperFileInput.value = '';
     if (!file) return;
-    if (!file.type || !file.type.startsWith('image/')) { toast('Choose an image file', 'error'); return; }
+    if (!isImageFile(file)) { toast('Choose an image file', 'error'); return; }
     if (file.size > MAX_WALLPAPER_BYTES) { toast('Choose an image smaller than 20 MB', 'error'); return; }
     const objectUrl = URL.createObjectURL(file);
     try {
@@ -3276,7 +3324,7 @@ website.com</pre>
       await saveWallpaperBlob(file);
       localStorage.removeItem('disguise_wallpaper_url');
       wallpaperUrlInput.value = '';
-      const displayed = await displayWallpaper(objectUrl, 'Image file · saved on this device', objectUrl);
+      const displayed = await displayWallpaper(objectUrl, 'Image file · saved on this device', objectUrl, file.type === 'image/svg+xml' || /\.svg$/i.test(file.name || ''));
       if (!displayed) throw new Error('Could not display that image.');
       toast('Wallpaper saved on this device');
     } catch (error) {
@@ -3382,6 +3430,79 @@ website.com</pre>
   fileInput.addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) handleFileOpen(f); fileInput.value = ''; });
   NT.pickFile = () => fileInput.click();
 
+  let musicTracks = [];
+  let musicTrackIndex = -1;
+  let musicObjectUrl = null;
+  function clearMusicSource() {
+    musicAudio.pause();
+    musicAudio.removeAttribute('src');
+    musicAudio.load();
+    if (musicObjectUrl) URL.revokeObjectURL(musicObjectUrl);
+    musicObjectUrl = null;
+  }
+  function renderMusicQueue() {
+    musicTrackList.replaceChildren();
+    musicTracks.forEach((track, index) => {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'btn sm music-track-item';
+      item.setAttribute('aria-current', index === musicTrackIndex ? 'true' : 'false');
+      item.title = track.name;
+      item.textContent = (index === musicTrackIndex ? 'Current · ' : '') + track.name;
+      item.addEventListener('click', () => selectMusicTrack(index, true));
+      musicTrackList.appendChild(item);
+    });
+    const hasTracks = musicTracks.length > 0;
+    musicPrevBtn.disabled = !hasTracks;
+    musicNextBtn.disabled = !hasTracks;
+    musicClearBtn.disabled = !hasTracks;
+    musicAudio.hidden = !hasTracks;
+    if (!hasTracks) musicNowPlaying.textContent = 'No tracks selected.';
+  }
+  function selectMusicTrack(index, autoplay) {
+    if (index < 0 || index >= musicTracks.length) return;
+    clearMusicSource();
+    musicTrackIndex = index;
+    musicObjectUrl = URL.createObjectURL(musicTracks[index]);
+    musicAudio.src = musicObjectUrl;
+    musicAudio.hidden = false;
+    musicAudio.load();
+    musicNowPlaying.textContent = 'Selected: ' + musicTracks[index].name;
+    renderMusicQueue();
+    if (autoplay) musicAudio.play().catch(() => { musicNowPlaying.textContent = 'Press play to start ' + musicTracks[index].name; });
+  }
+  function clearMusicQueue() {
+    clearMusicSource();
+    musicTracks = [];
+    musicTrackIndex = -1;
+    musicFileInput.value = '';
+    renderMusicQueue();
+  }
+  function isLocalMusicFile(file) {
+    return !!file && (/^(audio\/mpeg|audio\/ogg)$/i.test(file.type || '') || /\.(mp3|ogg)$/i.test(file.name || ''));
+  }
+  musicFileInput.addEventListener('change', () => {
+    const selected = Array.from(musicFileInput.files || []);
+    const valid = selected.filter(isLocalMusicFile);
+    if (valid.length !== selected.length) toast('Only MP3 and OGG audio files are supported.', 'error');
+    if (!valid.length) { musicFileInput.value = ''; return; }
+    clearMusicSource();
+    musicTracks = valid;
+    musicTrackIndex = -1;
+    selectMusicTrack(0, false);
+    musicFileInput.value = '';
+  });
+  musicPrevBtn.addEventListener('click', () => selectMusicTrack((musicTrackIndex - 1 + musicTracks.length) % musicTracks.length, true));
+  musicNextBtn.addEventListener('click', () => selectMusicTrack((musicTrackIndex + 1) % musicTracks.length, true));
+  musicClearBtn.addEventListener('click', clearMusicQueue);
+  musicAudio.addEventListener('ended', () => {
+    if (musicTrackIndex >= 0 && musicTrackIndex < musicTracks.length - 1) selectMusicTrack(musicTrackIndex + 1, true);
+  });
+  musicAudio.addEventListener('error', () => {
+    if (musicTrackIndex >= 0) musicNowPlaying.textContent = 'Could not play ' + musicTracks[musicTrackIndex].name + '.';
+  });
+  window.addEventListener('pagehide', () => { if (musicObjectUrl) URL.revokeObjectURL(musicObjectUrl); });
+
   const LARGE_HTML_FILE_BYTES = 5 * 1024 * 1024;
   let trackedPreviewImage = null;
   let previewImageScaleObserver = null;
@@ -3419,17 +3540,28 @@ website.com</pre>
   function isLargeHtmlFile(file) {
     return !!file && isHtmlFile(file) && file.size >= LARGE_HTML_FILE_BYTES;
   }
+  function isImageFile(file) {
+    return !!file && (/^image\//i.test(file.type || '') || /\.(png|jpe?g|gif|webp|bmp|avif|svg)$/i.test(file.name || ''));
+  }
   function isWebmFile(file) {
     return !!file && (/^(video|audio)\/webm(?:;|$)/i.test(file.type || '') || /\.webm$/i.test(file.name || ''));
   }
-  function renderWebmFile(file) {
+  function isMp4File(file) {
+    return !!file && (/^video\/mp4(?:;|$)/i.test(file.type || '') || /\.mp4$/i.test(file.name || ''));
+  }
+  function isPlayableMediaFile(file) { return isWebmFile(file) || isMp4File(file); }
+  function renderLocalMediaFile(file) {
+    const mp4 = isMp4File(file);
+    const isAudioOnly = !mp4 && /^audio\/webm(?:;|$)/i.test(file.type || '');
+    const mime = mp4 ? 'video/mp4' : (isAudioOnly ? 'audio/webm' : 'video/webm');
     if (!V.blobURL) {
-      const hasWebmMime = /^(video|audio)\/webm(?:;|$)/i.test(file.type || '');
-      const mediaFile = hasWebmMime ? file : file.slice(0, file.size, 'video/webm');
+      const hasRecognizedMime = mp4
+        ? /^video\/mp4(?:;|$)/i.test(file.type || '')
+        : /^(video|audio)\/webm(?:;|$)/i.test(file.type || '');
+      const mediaFile = hasRecognizedMime ? file : file.slice(0, file.size, mime);
       V.blobURL = URL.createObjectURL(mediaFile);
     }
     previewArea.replaceChildren();
-    const isAudioOnly = /^audio\/webm(?:;|$)/i.test(file.type || '');
     const player = document.createElement(isAudioOnly ? 'audio' : 'video');
     player.src = V.blobURL;
     player.controls = true;
@@ -3438,7 +3570,7 @@ website.com</pre>
     player.setAttribute('aria-label', file.name + (isAudioOnly ? ' audio player' : ' video player'));
     player.addEventListener('error', () => {
       if (V.file !== file || !previewArea.contains(player)) return;
-      toast('This browser could not play the WebM file. Try an up-to-date Chrome or Chromium browser.', 'error');
+      toast('This browser could not play the ' + (mp4 ? 'MP4' : 'WebM') + ' file. Try an up-to-date Chrome or Chromium browser.', 'error');
     }, { once: true });
     previewArea.appendChild(player);
   }
@@ -3462,9 +3594,9 @@ website.com</pre>
   }
 
   function handleFileOpen(file) {
-    var fileKind = file.type.startsWith('image/')
+    var fileKind = isImageFile(file)
       ? 'image'
-      : isWebmFile(file)
+      : isPlayableMediaFile(file)
         ? 'video'
       : file.type === 'application/pdf'
         ? 'pdf'
@@ -3482,15 +3614,15 @@ website.com</pre>
     iframeWarning.classList.remove('show');
     if (NT.onContentChanged) NT.onContentChanged(file.name);
     if (isHtmlFile(file) && typeof NT.onLocalFileOpened === 'function') NT.onLocalFileOpened(file);
-    if (file.type.startsWith('image/')) {
+    if (isImageFile(file)) {
       V.blobURL = URL.createObjectURL(file);
       previewArea.innerHTML = '';
       const img = document.createElement('img'); img.src = V.blobURL; img.alt = file.name;
       previewArea.appendChild(img);
       updatePreviewImageScaling();
       updateActions(true);
-    } else if (isWebmFile(file)) {
-      renderWebmFile(file);
+    } else if (isPlayableMediaFile(file)) {
+      renderLocalMediaFile(file);
       updateActions(true);
     } else if (isLargeHtmlFile(file)) {
       V.isHTML = true;
@@ -3617,8 +3749,8 @@ website.com</pre>
   openBlankBtn.addEventListener('click', openBlank);
 
   function renderHere() {
-    if (isWebmFile(V.file)) {
-      renderWebmFile(V.file);
+    if (isPlayableMediaFile(V.file)) {
+      renderLocalMediaFile(V.file);
     } else if (isLargeHtmlFile(V.file)) {
       if (!V.blobURL) V.blobURL = URL.createObjectURL(V.file);
       makeFrame(V.blobURL, 'allow-scripts allow-forms allow-popups allow-pointer-lock', V.file.name, { pointerLock: true });
