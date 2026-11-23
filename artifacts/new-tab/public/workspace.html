@@ -1147,9 +1147,12 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
 <button class="btn primary sm" id="unlockDisguiseBtn"><i data-ic="gem"></i>Unlock for 175</button>
 </div>
 <div id="disguiseBody" class="hidden stack">
-<p class="small muted tight">Customize this workspace's browser title, icon, and local address. These settings do not change which sites are available or override school restrictions.</p>
 <div>
-<label for="tabLookSelect">Quick tab appearance</label>
+<div class="control-help">
+<label for="tabLookSelect" style="flex:1;margin:0">Quick tab appearance</label>
+<button type="button" class="help-trigger" data-help="tabAppearanceHelp" aria-label="About tab appearance settings" aria-describedby="tabAppearanceHelp" aria-expanded="false">?</button>
+</div>
+<p id="tabAppearanceHelp" class="sr-only">Customize this workspace's browser title, icon, and local address. These settings do not change which sites are available or override school restrictions.</p>
 <select id="tabLookSelect">
 <option value="">Choose a tab look...</option>
 <option value="transparent">Transparent icon + blank title</option>
@@ -1210,7 +1213,11 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
 <button class="btn primary" id="claimRewardBtn">Claim daily reward</button>
 <button class="btn" id="claimTimedBtn">Claim bonus</button>
 </div>
-<div class="small muted" style="margin-top:2px">Offline shards start after 3 hours away: 0.5 per eligible hour, rounded down, up to 50 per return.</div>
+<div class="control-help" style="margin-top:2px">
+<span class="small muted" style="flex:1">Offline shard earnings</span>
+<button type="button" class="help-trigger" data-help="offlineShardHelp" aria-label="About offline shard earnings" aria-describedby="offlineShardHelp" aria-expanded="false">?</button>
+</div>
+<p id="offlineShardHelp" class="sr-only">Offline earnings begin after 3 hours away. You earn 0.5 shards per eligible hour, rounded down when you return, up to 50 shards.</p>
 <div class="small muted" style="margin-top:2px">Spend points and shards on tools:</div>
 <div id="shopContainer"></div>
 </div>
@@ -1236,8 +1243,11 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
 </div>
 
 <div class="glass-setting">
-<label class="glass-setting-toggle" for="glassModeToggle"><input id="glassModeToggle" type="checkbox"><span>Frosted glass</span></label>
-<p>Use translucent, softly blurred panels. The effect follows your chosen colors and is most visible with a colorful background.</p>
+<div class="control-help">
+<label class="glass-setting-toggle" for="glassModeToggle" style="flex:1"><input id="glassModeToggle" type="checkbox"><span>Frosted glass</span></label>
+<button type="button" class="help-trigger" data-help="glassModeHelp" aria-label="About frosted glass" aria-describedby="glassModeHelp" aria-expanded="false">?</button>
+</div>
+<p id="glassModeHelp" class="sr-only">Frosted glass uses translucent, softly blurred panels. The effect follows your chosen colors and is most visible with a colorful background.</p>
 <div class="glass-blur-control">
 <label for="glassBlurSlider">Blur strength</label><span class="glass-blur-value" id="glassBlurValue">22 px</span>
 <input type="range" id="glassBlurSlider" min="2" max="36" step="2" value="22" aria-label="Frosted glass blur strength">
@@ -1250,8 +1260,11 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
 
 <div class="wallpaper-setting">
 <div>
-<label for="wallpaperUrlInput">Custom wallpaper</label>
-<p>Choose an image URL or a file from this device. Image files stay in this browser and are limited to 20 MB.</p>
+<div class="control-help">
+<label for="wallpaperUrlInput" style="flex:1;margin:0">Custom wallpaper</label>
+<button type="button" class="help-trigger" data-help="wallpaperHelp" aria-label="About custom wallpapers" aria-describedby="wallpaperHelp" aria-expanded="false">?</button>
+</div>
+<p id="wallpaperHelp" class="sr-only">Choose an image URL or a file from this device. Uploaded image files stay in this browser and are limited to 20 MB.</p>
 </div>
 <div class="wallpaper-url-row">
 <input id="wallpaperUrlInput" type="url" inputmode="url" placeholder="https://example.com/image.jpg" aria-label="Wallpaper image URL">
@@ -1314,7 +1327,11 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
   const result = await NewTabExtension.addBookmark('Course site', 'https://example.edu');
   NewTabExtension.log(result.message);
 });</pre>
-<p class="small muted tight">Register action buttons and use NewTabExtension.log(message) to show output. addBookmark(title, url) can add up to 10 bookmarks total across all extensions; there is no remove-bookmark API. requestInput(title, hint) asks you to enter text; getData() and saveData(value) use this extension’s local browser storage (100 KB maximum).</p>
+<div class="control-help">
+<span class="small muted tight" style="flex:1">About the extension API</span>
+<button type="button" class="help-trigger" data-help="extensionApiHelp" aria-label="About the extension API" aria-describedby="extensionApiHelp" aria-expanded="false">?</button>
+</div>
+<p id="extensionApiHelp" class="sr-only">Register action buttons and use NewTabExtension.log(message) to show output. addBookmark(title, url) can add up to 10 bookmarks total across all extensions; there is no remove-bookmark API. requestInput(title, hint) asks you to enter text; getData() and saveData(value) use this extension’s local browser storage (100 KB maximum).</p>
 </details>
 <div class="small muted" id="extensionEmptyState">No extensions added yet.</div>
 <div class="extension-list" id="extensionList"></div>
@@ -1348,19 +1365,24 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
 <p id="tabMemoryHelp" class="sr-only">Keeps your most recently used pages loaded, including the current tab. Older pages reload when reopened and may lose unsaved website form entries. Uses more memory. Background pages may keep playing audio.</p>
 </div>
 <section class="session-restore-settings" aria-labelledby="tabSessionSettingsTitle">
+<div class="control-help">
 <strong class="small" id="tabSessionSettingsTitle">Tab session</strong>
+<button type="button" class="help-trigger" data-help="tabSessionHelp" aria-label="About tab session restore" aria-describedby="tabSessionHelp" aria-expanded="false">?</button>
+</div>
+<p id="tabSessionHelp" class="sr-only">The session is saved only in this browser. Websites reload after a refresh, but their page state and local file contents are not saved.</p>
 <label class="session-restore-toggle" for="restoreTabsEnabled"><input id="restoreTabsEnabled" type="checkbox" checked><span>Restore web tabs after refresh</span></label>
-<p class="small muted">Saved only in this browser. Websites reload, but page state and local file contents are not saved.</p>
 <button class="btn sm" id="clearSavedTabSessionBtn" type="button" disabled>Clear saved session</button>
 </section>
 <section class="session-restore-settings" aria-labelledby="offlineStudyLinksTitle">
+<div class="control-help">
 <strong class="small" id="offlineStudyLinksTitle">Offline study links</strong>
-<p class="small muted">The offline fallback reads the bundled <span class="mono">public/client-study-links.txt</span> file. Each name goes on its own line, followed by one or more URLs.</p>
+<button type="button" class="help-trigger" data-help="offlineStudyLinksHelp" aria-label="About offline study links" aria-describedby="offlineStudyLinksHelp" aria-expanded="false">?</button>
+</div>
+<p id="offlineStudyLinksHelp" class="sr-only">The offline fallback reads the bundled public/client-study-links.txt file. Put each name on its own line, followed by one or more URLs. If one name has multiple URLs, Study Desk labels the links Name0, Name1, and so on.</p>
 <pre class="mono tiny" style="white-space:pre-wrap;overflow-wrap:anywhere;margin:0">ExampleName0
 web.com
 ExampleName1
 website.com</pre>
-<p class="small muted">If one name is followed by multiple URLs, Study Desk labels them Name0, Name1, and so on.</p>
 <div class="small muted" id="offlineStudyLinksStatus" role="status" aria-live="polite">The bundled list loads the first time you request a local link.</div>
 <div class="flex">
 <button class="btn sm" id="addOfflineStudyLinkBtn" type="button">Add a random local link</button>
@@ -1368,7 +1390,11 @@ website.com</pre>
 </div>
 </section>
 <section class="screen-sleep-settings" aria-labelledby="screenSleepSettingsTitle">
+<div class="control-help">
 <strong class="small" id="screenSleepSettingsTitle">Screen sleep</strong>
+<button type="button" class="help-trigger" data-help="screenSleepHelp" aria-label="About screen sleep" aria-describedby="screenSleepHelp" aria-expanded="false">?</button>
+</div>
+<p id="screenSleepHelp" class="sr-only">Use the Sleep button in the top bar any time. The screen turns black for privacy, while open viewer tabs stay loaded.</p>
 <label class="screen-sleep-toggle" for="screenSleepAutoEnabled"><input id="screenSleepAutoEnabled" type="checkbox"><span>Sleep automatically when inactive</span></label>
 <div>
 <label for="screenSleepMinutes">Sleep after</label>
@@ -1381,9 +1407,12 @@ website.com</pre>
 <option value="30">30 minutes</option>
 </select>
 </div>
-<p class="small muted tight">Use the Sleep button in the top bar any time. The screen turns black; open viewer tabs stay loaded.</p>
 <div>
-<label for="screenSleepPassword">Screen-sleep password</label>
+<div class="control-help">
+<label for="screenSleepPassword" style="flex:1;margin:0">Screen-sleep password</label>
+<button type="button" class="help-trigger" data-help="screenSleepPasswordHelp" aria-label="About the screen-sleep password" aria-describedby="screenSleepPasswordHelp" aria-expanded="false">?</button>
+</div>
+<p id="screenSleepPasswordHelp" class="sr-only">This password stays in this browser and is separate from your account password. It is a local privacy lock, not account security. If you forget it, choose “Forgot password?” on the sleep screen to remove the lock without clearing other settings.</p>
 <form class="screen-sleep-password-form" id="screenSleepPasswordForm">
 <input id="screenSleepPassword" type="password" minlength="6" maxlength="64" autocomplete="new-password" placeholder="At least 6 characters" aria-describedby="screenSleepPasswordStatus">
 <input id="screenSleepPasswordConfirm" type="password" minlength="6" maxlength="64" autocomplete="new-password" placeholder="Confirm password">
@@ -1391,14 +1420,15 @@ website.com</pre>
 </form>
 <button class="btn sm danger-ghost hidden" id="clearScreenSleepPasswordBtn" type="button" style="margin-top:8px">Remove password</button>
 <p class="small muted tight" id="screenSleepPasswordStatus" role="status" aria-live="polite">No password set. Click or press a key to wake the screen.</p>
-<p class="tiny muted tight" style="margin-top:6px">This password stays in this browser and is not your account password. It is a local privacy lock, not account security.</p>
-<p class="tiny muted tight" style="margin-top:6px">Forgot it? Choose “Forgot password?” on the sleep screen to remove the lock without clearing your other saved settings.</p>
 </div>
 </section>
 <section class="session-restore-settings" aria-labelledby="developerToolsTitle">
 <strong class="small" id="developerToolsTitle">Developer tools</strong>
-<label class="session-restore-toggle" for="showMemoryEstimateEnabled"><input id="showMemoryEstimateEnabled" type="checkbox"><span>Show JavaScript heap estimate</span></label>
-<p class="small muted">Displays an approximate JavaScript-memory reading beside the toolbar toggle. It is not total device RAM and may exclude embedded pages, graphics, and media.</p>
+<div class="control-help">
+<label class="session-restore-toggle" for="showMemoryEstimateEnabled" style="flex:1"><input id="showMemoryEstimateEnabled" type="checkbox"><span>Show JavaScript heap estimate</span></label>
+<button type="button" class="help-trigger" data-help="memoryEstimateHelp" aria-label="About the JavaScript heap estimate" aria-describedby="memoryEstimateHelp" aria-expanded="false">?</button>
+</div>
+<p id="memoryEstimateHelp" class="sr-only">Displays an approximate JavaScript-memory reading beside the toolbar toggle. It is not total device RAM and may exclude embedded pages, graphics, and media.</p>
 </section>
 <button class="btn" id="helpOpenBtn"><i data-ic="keyboard"></i>Keyboard shortcuts</button>
 <div>
