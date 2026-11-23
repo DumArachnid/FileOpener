@@ -1197,7 +1197,7 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
 </section>
 <section class="session-restore-settings" aria-labelledby="offlineStudyLinksTitle">
 <strong class="small" id="offlineStudyLinksTitle">Offline study links</strong>
-<p class="small muted">The offline fallback reads the bundled <span class="mono">public/study-links.txt</span> file. Each name goes on its own line, followed by one or more URLs.</p>
+<p class="small muted">The offline fallback reads the bundled <span class="mono">public/client-study-links.txt</span> file. Each name goes on its own line, followed by one or more URLs.</p>
 <pre class="mono tiny" style="white-space:pre-wrap;overflow-wrap:anywhere;margin:0">ExampleName0
 web.com
 ExampleName1
@@ -2112,6 +2112,7 @@ website.com</pre>
   const editBtn = el('editBtn'), copyBtn = el('copyBtn');
   const clearFileBtn = el('clearFileBtn'), toggleButtonsBtn = el('toggleButtonsBtn');
   const refreshBtn = el('refreshBtn'), fullscreenBtn = el('fullscreenBtn'), focusModeBtn = el('focusModeBtn');
+  let blankWorkspaceWindow = null;
   const editorPanel = el('editorPanel'), editorTextarea = el('editorTextarea');
   const saveEditBtn = el('saveEditBtn'), cancelEditBtn = el('cancelEditBtn');
   const titleInput = el('titleInput'), applyTitleBtn = el('applyTitleBtn');
@@ -2202,6 +2203,7 @@ website.com</pre>
     previewArea.innerHTML = '';
     const f = document.createElement('iframe');
     if (sandbox != null) f.setAttribute('sandbox', sandbox);
+    f.setAttribute('allow', 'pointer-lock');
     f.setAttribute('tabindex', '0');
     f.setAttribute('title', title || 'Viewer');
     f.setAttribute('referrerpolicy', 'no-referrer');
@@ -2955,15 +2957,16 @@ website.com</pre>
   function refresh() {
     const iframe = previewArea.querySelector('iframe');
     if (V.saved && !(V.blobURL && /^https?:/i.test(V.blobURL))) {
+      revokeCurrent();
+      V.blobURL = URL.createObjectURL(new Blob([savedText()], { type: 'text/html' }));
       if (iframe) {
-        revokeCurrent();
-        V.blobURL = URL.createObjectURL(new Blob([savedText()], { type: 'text/html' }));
         iframe.src = V.blobURL;
       } else renderTextView(savedText());
     } else if (V.blobURL) {
       const t = previewArea.querySelector('img, video, audio') || iframe;
       if (t) { const src = t.src; t.src = ''; setTimeout(() => { t.src = src; }, 50); }
     }
+    refreshBlankWorkspaceFrame();
   }
   NT.refresh = refresh;
   refreshBtn.addEventListener('click', refresh);
@@ -3109,20 +3112,58 @@ website.com</pre>
   }
 
   // ---------- blank workspace window (sandboxed without allow-same-origin) ----------
+  function getBlankWorkspaceFrame() {
+    if (!blankWorkspaceWindow || blankWorkspaceWindow.closed) return null;
+    try {
+      return blankWorkspaceWindow.document.querySelector('iframe[data-study-desk-blank-frame]');
+    } catch (error) {
+      return null;
+    }
+  }
+  function getBlankWorkspaceTarget() {
+    if (V.saved || V.isText) {
+      if (V.blobURL && !/^https?:/i.test(V.blobURL)) return V.blobURL;
+      V.blobURL = URL.createObjectURL(new Blob([savedText()], { type: 'text/html' }));
+      return V.blobURL;
+    }
+    return V.blobURL || '';
+  }
+  function refreshBlankWorkspaceFrame() {
+    const frame = getBlankWorkspaceFrame();
+    if (!frame) return false;
+    const targetUrl = getBlankWorkspaceTarget();
+    if (!targetUrl) return false;
+    frame.src = targetUrl;
+    return true;
+  }
   function openBlank() {
-    let targetUrl = '';
-    if (V.saved || V.isText) targetUrl = URL.createObjectURL(new Blob([savedText()], { type: 'text/html' }));
-    else if (V.blobURL) targetUrl = V.blobURL;
-    if (!targetUrl) { toast('Open something first', 'error'); return; }
+    const existingFrame = getBlankWorkspaceFrame();
     const rentalRequired = !isFeatureUnlocked('feature_about_blank') && !hasBlankRentalToday();
     const blankFeature = FEATURES.find(feature => feature.id === 'feature_about_blank');
     if (rentalRequired && shards < blankFeature.cost) {
       toast('You need ' + blankFeature.cost + ' shards to rent the blank workspace for today', 'error');
       return;
     }
-    const w = window.open('about:blank', '_blank');
-    if (!w) { toast('Pop-up blocked. Allow pop-ups to open a blank window', 'error'); return; }
-    if (rentalRequired && !rentFeatureForToday('feature_about_blank')) { w.close(); return; }
+    const targetUrl = getBlankWorkspaceTarget();
+    if (!targetUrl) { toast('Open something first', 'error'); return; }
+    let w = blankWorkspaceWindow;
+    let openedNewWindow = false;
+    if (!existingFrame) {
+      w = window.open('about:blank', '_blank');
+      if (!w) { toast('Pop-up blocked. Allow pop-ups to open a blank window', 'error'); return; }
+      openedNewWindow = true;
+    }
+    if (rentalRequired && !rentFeatureForToday('feature_about_blank')) {
+      if (openedNewWindow) w.close();
+      return;
+    }
+    if (existingFrame) {
+      existingFrame.src = targetUrl;
+      blankWorkspaceWindow = w;
+      try { w.focus(); existingFrame.focus(); } catch (error) {}
+      toast('Refreshed the blank workspace');
+      return;
+    }
     const d = w.document;
     d.title = localStorage.getItem('disguise_blank_title') || 'New tab';
     const fav = localStorage.getItem('disguise_favicon') || '';
@@ -3132,8 +3173,14 @@ website.com</pre>
     d.head.appendChild(st);
     const f = d.createElement('iframe');
     f.setAttribute('sandbox', 'allow-scripts allow-forms allow-popups allow-pointer-lock' + (/^https?:/i.test(targetUrl) ? ' allow-same-origin' : ''));
+    f.setAttribute('allow', 'pointer-lock');
+    f.setAttribute('tabindex', '0');
+    f.setAttribute('title', 'Study Desk blank workspace viewer');
+    f.setAttribute('data-study-desk-blank-frame', '');
     f.src = targetUrl;
     d.body.appendChild(f);
+    blankWorkspaceWindow = w;
+    try { w.focus(); f.focus(); } catch (error) {}
     points += 10;
     localStorage.setItem('disguise_points', points);
     updateRewardsUI();
@@ -3410,36 +3457,36 @@ website.com</pre>
     clearOfflineStudyLinksButton.disabled = !cachedLinks.length;
     offlineStudyLinksStatus.textContent = message ||
       (offlineStudyLinksLoaded
-        ? offlineStudyLinksLoaded.length + ' link' + (offlineStudyLinksLoaded.length === 1 ? '' : 's') + ' loaded from public/study-links.txt.'
+        ? offlineStudyLinksLoaded.length + ' link' + (offlineStudyLinksLoaded.length === 1 ? '' : 's') + ' loaded from public/client-study-links.txt.'
         : cachedLinks.length
           ? cachedLinks.length + ' cached study link' + (cachedLinks.length === 1 ? '' : 's') + ' ready; the bundled public file refreshes on first use.'
-          : 'Loads public/study-links.txt when you request a local link. A saved copy stays in this browser.');
+          : 'Loads public/client-study-links.txt when you request a local link. A saved copy stays in this browser.');
   }
   function loadOfflineStudyLinks() {
     if (offlineStudyLinksLoaded) return Promise.resolve(offlineStudyLinksLoaded);
     if (offlineStudyLinksLoadPromise) return offlineStudyLinksLoadPromise;
     var cachedLinks = getOfflineStudyLinks();
-    var fileUrl = new URL('study-links.txt', window.location.href).href;
+    var fileUrl = new URL('client-study-links.txt', window.location.href).href;
     offlineStudyLinksLoadPromise = fetch(fileUrl, {
       headers: { Accept: 'text/plain' },
       cache: 'no-cache',
       credentials: 'same-origin'
     }).then(function (response) {
-      if (!response.ok) throw new Error('Could not load public/study-links.txt (HTTP ' + response.status + ').');
+      if (!response.ok) throw new Error('Could not load public/client-study-links.txt (HTTP ' + response.status + ').');
       return response.text();
     }).then(function (text) {
       var links = parseOfflineStudyLinks(text);
       offlineStudyLinksLoaded = links;
       var saved = NT.setJSON(PUBLIC_STUDY_LINKS_CACHE_KEY, links);
       updateOfflineStudyLinksStatus(saved
-        ? links.length + ' link' + (links.length === 1 ? '' : 's') + ' loaded from public/study-links.txt and saved in this browser.'
-        : links.length + ' link' + (links.length === 1 ? '' : 's') + ' loaded from public/study-links.txt; browser storage could not cache them.');
+        ? links.length + ' link' + (links.length === 1 ? '' : 's') + ' loaded from public/client-study-links.txt and saved in this browser.'
+        : links.length + ' link' + (links.length === 1 ? '' : 's') + ' loaded from public/client-study-links.txt; browser storage could not cache them.');
       return links;
     }).catch(function (error) {
       offlineStudyLinksLoaded = cachedLinks;
       updateOfflineStudyLinksStatus(cachedLinks.length
         ? 'The public file is unavailable; using the saved local copy (' + cachedLinks.length + ' links).'
-        : 'Could not load public/study-links.txt. Check that the file exists in the public folder.');
+        : 'Could not load public/client-study-links.txt. Check that the file exists in the public folder.');
       return cachedLinks;
     }).finally(function () {
       offlineStudyLinksLoadPromise = null;
@@ -3455,7 +3502,7 @@ website.com</pre>
       if (!silentWhenEmpty) {
         toast(links.length
           ? 'All offline study links are already bookmarked.'
-          : 'No links are available in public/study-links.txt.', 'error');
+          : 'No links are available in public/client-study-links.txt.', 'error');
       }
       return false;
     }
@@ -3529,7 +3576,7 @@ website.com</pre>
   clearOfflineStudyLinksButton.addEventListener('click', async function () {
     var confirmed = await NT.confirmDialog(
       'Clear offline study links?',
-      'This removes the saved copy from this browser. The bundled public/study-links.txt file is not changed.',
+      'This removes the saved copy from this browser. The bundled public/client-study-links.txt file is not changed.',
       'Clear copy',
       true
     );
@@ -3569,7 +3616,7 @@ website.com</pre>
     var button = randomLinkButton;
     if (NT.isServerQuietHours()) {
       if (!await addRandomOfflineStudyLink(true)) {
-        toast(NT.serverQuietHoursMessage() + ' Check the bundled public/study-links.txt file for local links.', 'error');
+        toast(NT.serverQuietHoursMessage() + ' Check the bundled public/client-study-links.txt file for local links.', 'error');
       }
       return;
     }
