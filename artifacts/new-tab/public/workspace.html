@@ -155,7 +155,7 @@ input.invalid { border-color: var(--danger) !important; box-shadow: 0 0 0 3px co
 textarea { resize: vertical; line-height: 1.5; }
 select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 17px) 55%, calc(100% - 12px) 55%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 30px; }
 
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; border-radius: 8px; padding: 8px 12px; border: 1.5px solid var(--border-strong); background: var(--panel); color: var(--text); font-weight: 600; font-size: 13px; line-height: 1.2; text-align: center; transition: transform .15s var(--ease), box-shadow .15s var(--ease), background .15s, border-color .15s; box-shadow: 0 2px 0 var(--border-strong); white-space: nowrap; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; border-radius: 8px; padding: 8px 12px; border: 1.5px solid var(--border-strong); background: var(--button); color: var(--button-text); font-weight: 600; font-size: 13px; line-height: 1.2; text-align: center; transition: transform .15s var(--ease), box-shadow .15s var(--ease), background .15s, border-color .15s; box-shadow: 0 2px 0 var(--border-strong); white-space: nowrap; }
 .btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 3px 0 var(--ink-shadow); border-color: var(--ink-shadow); }
 .btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 0 0 var(--ink-shadow); }
 .btn:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
@@ -360,7 +360,7 @@ html.glass-mode .help-trigger,
 html.glass-mode .dev-user-metrics,
 html.glass-mode .admin-section-mark,
 html.glass-mode .admin-section-count {
-  background: var(--glass-input);
+  background: var(--glass-button);
   -webkit-backdrop-filter: blur(calc(var(--glass-blur) * .55)) saturate(1.4);
   backdrop-filter: blur(calc(var(--glass-blur) * .55)) saturate(1.4);
 }
@@ -1195,6 +1195,12 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
 <div class="color-row" data-key="bg"><label for="hex_bg">Background</label><input type="color" id="color_bg" aria-label="Background color picker" /><input type="text" id="hex_bg" class="mono" maxlength="7" spellcheck="false" aria-label="Background hex" /></div>
 <div class="color-row" data-key="panel"><label for="hex_panel">Panel</label><input type="color" id="color_panel" aria-label="Panel color picker" /><input type="text" id="hex_panel" class="mono" maxlength="7" spellcheck="false" aria-label="Panel hex" /></div>
 <div class="color-row" data-key="text"><label for="hex_text">Text</label><input type="color" id="color_text" aria-label="Text color picker" /><input type="text" id="hex_text" class="mono" maxlength="7" spellcheck="false" aria-label="Text hex" /></div>
+<div class="color-row" data-key="muted"><label for="hex_muted">Muted text</label><input type="color" id="color_muted" aria-label="Muted text color picker" /><input type="text" id="hex_muted" class="mono" maxlength="7" spellcheck="false" aria-label="Muted text hex" /></div>
+<div class="color-row" data-key="border"><label for="hex_border">Borders</label><input type="color" id="color_border" aria-label="Border color picker" /><input type="text" id="hex_border" class="mono" maxlength="7" spellcheck="false" aria-label="Border hex" /></div>
+<div class="color-row" data-key="borderStrong"><label for="hex_borderStrong">Strong borders</label><input type="color" id="color_borderStrong" aria-label="Strong border color picker" /><input type="text" id="hex_borderStrong" class="mono" maxlength="7" spellcheck="false" aria-label="Strong border hex" /></div>
+<div class="color-row" data-key="button"><label for="hex_button">Buttons</label><input type="color" id="color_button" aria-label="Button color picker" /><input type="text" id="hex_button" class="mono" maxlength="7" spellcheck="false" aria-label="Button hex" /></div>
+<div class="color-row" data-key="buttonText"><label for="hex_buttonText">Button text</label><input type="color" id="color_buttonText" aria-label="Button text color picker" /><input type="text" id="hex_buttonText" class="mono" maxlength="7" spellcheck="false" aria-label="Button text hex" /></div>
+<div class="color-row" data-key="danger"><label for="hex_danger">Danger</label><input type="color" id="color_danger" aria-label="Danger color picker" /><input type="text" id="hex_danger" class="mono" maxlength="7" spellcheck="false" aria-label="Danger hex" /></div>
 <div class="small" id="colorHint" role="status"></div>
 <button class="btn sm" id="resetColorsBtn"><i data-ic="refresh"></i>Restore default colors</button>
 </div>
@@ -2199,8 +2205,8 @@ website.com</pre>
     OFFLINE_SHARDS_PER_HOUR: 0.5,
     MAX_OFFLINE_SHARDS: 50
   };
-  const LIGHT_DEFAULT_COLORS = { accent: '#333333', bg: '#ffffff', panel: '#ebebeb', text: '#000000' };
-  const DARK_DEFAULT_COLORS = { accent: '#000000', bg: '#000000', panel: '#333333', text: '#ffffff' };
+  const LIGHT_DEFAULT_COLORS = { accent: '#333333', bg: '#ffffff', panel: '#ebebeb', text: '#000000', muted: '#707070', border: '#d9d9d9', borderStrong: '#adadad', button: '#ebebeb', buttonText: '#000000', danger: '#b3261e' };
+  const DARK_DEFAULT_COLORS = { accent: '#000000', bg: '#000000', panel: '#333333', text: '#ffffff', muted: '#8f8f8f', border: '#262626', borderStrong: '#525252', button: '#333333', buttonText: '#ffffff', danger: '#b3261e' };
   const COLOR_KEYS = Object.keys(LIGHT_DEFAULT_COLORS);
   const systemColorPreference = typeof window.matchMedia === 'function'
     ? window.matchMedia('(prefers-color-scheme: dark)')
@@ -2208,7 +2214,7 @@ website.com</pre>
   function defaultColors() {
     return Object.assign({}, systemColorPreference && systemColorPreference.matches ? DARK_DEFAULT_COLORS : LIGHT_DEFAULT_COLORS);
   }
-  const COLOR_LABELS = { accent: 'Accent', bg: 'Background', panel: 'Panel', text: 'Text' };
+  const COLOR_LABELS = { accent: 'Accent', bg: 'Background', panel: 'Panel', text: 'Text', muted: 'Muted text', border: 'Borders', borderStrong: 'Strong borders', button: 'Buttons', buttonText: 'Button text', danger: 'Danger' };
   const DEFAULT_FONT = "'Bricolage Grotesque', system-ui, -apple-system, sans-serif";
 
   const el = id => document.getElementById(id);
@@ -2509,6 +2515,7 @@ website.com</pre>
     r.setProperty('--glass-panel', hexRgba(colors.panel, fill.toFixed(2)));
     r.setProperty('--glass-card', hexRgba(colors.panel, (fill * 0.67).toFixed(2)));
     r.setProperty('--glass-input', hexRgba(colors.bg, (fill * 0.8).toFixed(2)));
+    r.setProperty('--glass-button', hexRgba(colors.button, (fill * 0.8).toFixed(2)));
     glassTransparencySlider.value = String(safeTransparency);
     glassTransparencyValue.textContent = safeTransparency + '%';
   }
@@ -2518,6 +2525,14 @@ website.com</pre>
     r.setProperty('--bg', colors.bg);
     r.setProperty('--panel', colors.panel);
     r.setProperty('--text', colors.text);
+    r.setProperty('--muted', colors.muted);
+    r.setProperty('--border', colors.border);
+    r.setProperty('--border-strong', colors.borderStrong);
+    r.setProperty('--button', colors.button);
+    r.setProperty('--button-text', colors.buttonText);
+    r.setProperty('--danger', colors.danger);
+    const dangerHover = '#' + [1, 3, 5].map(i => Math.round(parseInt(colors.danger.slice(i, i + 2), 16) * 0.8).toString(16).padStart(2, '0')).join('');
+    r.setProperty('--danger-hover', dangerHover);
     applyGlassTransparency();
     const readableOn = bg => contrast(bg, '#ffffff') >= contrast(bg, '#000000') ? '#ffffff' : '#000000';
     r.setProperty('--on-accent', readableOn(colors.accent));
@@ -2532,9 +2547,11 @@ website.com</pre>
     r.setProperty('--accent-ink', ink);
     r.colorScheme = lum(colors.bg) < 0.3 ? 'dark' : 'light';
     const ratio = contrast(colors.text, colors.bg);
+    const buttonRatio = contrast(colors.buttonText, colors.button);
     const hint = el('colorHint');
-    hint.className = 'small' + (ratio < 4.5 ? ' bad' : '');
-    hint.textContent = 'Text contrast ' + ratio.toFixed(1) + ':1' + (ratio < 4.5 ? ' (hard to read, try more contrast)' : '');
+    const lowContrast = ratio < 4.5 || buttonRatio < 4.5;
+    hint.className = 'small' + (lowContrast ? ' bad' : '');
+    hint.textContent = 'Text contrast ' + ratio.toFixed(1) + ':1 · button contrast ' + buttonRatio.toFixed(1) + ':1' + (lowContrast ? ' (low contrast may be hard to read)' : '');
   }
   function applyGlassMode(enabled, blur, transparency) {
     const on = enabled === undefined ? localStorage.getItem('disguise_glass_enabled') === 'true' : enabled === true || enabled === 'true';
