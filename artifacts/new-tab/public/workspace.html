@@ -328,6 +328,42 @@ html.has-wallpaper .preview-area { background: color-mix(in srgb, var(--bg) 50%,
 html.has-wallpaper.glass-mode .side-head { background: var(--glass-panel); -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.6); backdrop-filter: blur(var(--glass-blur)) saturate(1.6); }
 html.has-wallpaper.glass-mode details.sidebar-group, html.has-wallpaper.glass-mode details.sidebar-group[open] { background: var(--glass-card); -webkit-backdrop-filter: blur(calc(var(--glass-blur) * .65)) saturate(1.4); backdrop-filter: blur(calc(var(--glass-blur) * .65)) saturate(1.4); }
 html.has-wallpaper.glass-mode .preview-area { background: var(--glass-card); -webkit-backdrop-filter: blur(calc(var(--glass-blur) * .5)) saturate(1.35); backdrop-filter: blur(calc(var(--glass-blur) * .5)) saturate(1.35); }
+/* Apply the user-controlled glass strength to workspace chrome, not embedded page content. */
+html.glass-mode .toolbar,
+html.glass-mode .statusbar,
+html.glass-mode .findbar,
+html.glass-mode .suggest,
+html.glass-mode .editor-panel,
+html.glass-mode .tab-peek-card,
+html.glass-mode .share-support-banner,
+html.glass-mode .account-nudge,
+html.glass-mode .update-notice,
+html.glass-mode .palette-box,
+html.glass-mode .help-box,
+html.glass-mode .confirm-box,
+html.glass-mode .glass-setting,
+html.glass-mode .wallpaper-setting,
+html.glass-mode .session-restore-settings,
+html.glass-mode .screen-sleep-settings,
+html.glass-mode .rewards-panel,
+html.glass-mode .shop-item,
+html.glass-mode .checklist-item,
+html.glass-mode .community-row,
+html.glass-mode .account-review-card,
+html.glass-mode .suspension-details {
+  background: var(--glass-panel);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.5);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.5);
+}
+html.glass-mode .btn:not(.primary):not(.danger):not(.danger-ghost),
+html.glass-mode .help-trigger,
+html.glass-mode .dev-user-metrics,
+html.glass-mode .admin-section-mark,
+html.glass-mode .admin-section-count {
+  background: var(--glass-input);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * .55)) saturate(1.4);
+  backdrop-filter: blur(calc(var(--glass-blur) * .55)) saturate(1.4);
+}
 .preview-area.drag-over { border-color: var(--accent); background: var(--accent-soft); border-style: solid; transform: scale(.995); }
 .preview-area.tab-parked { position: absolute; top: 0; left: 0; visibility: hidden; pointer-events: none; }
 .preview-area.tab-previewing { position: fixed !important; z-index: var(--z-app-float); top: var(--tab-preview-top, 12px) !important; left: var(--tab-preview-left, 12px) !important; visibility: visible; pointer-events: none; transform: scale(var(--tab-preview-scale, .4)); transform-origin: top left; border: 2px solid var(--border-strong); border-radius: 10px; box-shadow: 0 14px 42px color-mix(in srgb, var(--text) 30%, transparent), 4px 4px 0 var(--ink-shadow); }
