@@ -4943,7 +4943,13 @@ website.com</pre>
 
   document.addEventListener('keydown', function (e) {
     // Leave gameplay keys to the active viewer instead of treating them as desk commands.
-    if (NT.isViewerInputActive && NT.isViewerInputActive()) return;
+    if (NT.isViewerInputActive && NT.isViewerInputActive()) {
+      if (shortcutMap.closeTab && matchesShortcut(e, shortcutMap.closeTab)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+      return;
+    }
     if (recordingShortcut) {
       if (e.key === 'Escape') {
         e.preventDefault(); e.stopImmediatePropagation();
@@ -5980,7 +5986,7 @@ website.com</pre>
   var workspaceActivityListeners = [];
   function isViewerIframeFocused() {
     var active = document.activeElement;
-    return !!(document.hasFocus() && active && active.tagName === 'IFRAME' &&
+    return !!(active && active.tagName === 'IFRAME' &&
       active.closest && active.closest('.preview-area'));
   }
   NT.isViewerIframeFocused = isViewerIframeFocused;
