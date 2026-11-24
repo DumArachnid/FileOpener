@@ -422,6 +422,32 @@ html.glass-mode .account-dialog, html.glass-mode .admin-dialog, html.glass-mode 
 .session-restore-toggle { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--text); font-size: 12px; }
 .session-restore-toggle input { width: auto; margin: 0; accent-color: var(--accent); }
 .session-restore-settings p { margin: 0; line-height: 1.45; }
+.daily-startup-dialog { width: min(620px, calc(100% - 28px)); max-width: 620px; max-height: min(760px, calc(100% - 28px)); margin: auto; padding: 0; overflow: auto; border: 1.5px solid var(--border-strong); border-radius: 22px; background: var(--panel); color: var(--text); box-shadow: 0 28px 100px color-mix(in srgb, var(--text) 25%, transparent); }
+.daily-startup-dialog::backdrop { background: color-mix(in srgb, var(--text) 42%, transparent); backdrop-filter: blur(9px) saturate(.85); }
+.daily-startup-dialog[open] { animation: daily-startup-enter .32s var(--ease) both; }
+.daily-startup-card { position: relative; display: flex; min-height: 420px; flex-direction: column; align-items: center; justify-content: center; padding: clamp(28px, 6vw, 54px); overflow: hidden; text-align: center; background: radial-gradient(ellipse at 50% 12%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 48%), var(--panel); }
+.daily-startup-card::before, .daily-startup-card::after { position: absolute; z-index: 0; width: 240px; height: 240px; border: 1px solid color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 50%; content: ""; pointer-events: none; }
+.daily-startup-card::before { top: -172px; left: -120px; }
+.daily-startup-card::after { right: -130px; bottom: -184px; width: 300px; height: 300px; }
+.daily-startup-card > * { position: relative; z-index: 1; }
+.daily-startup-topline { position: absolute !important; top: 18px; left: 20px; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.daily-startup-topline .logo-mark { width: 11px; height: 11px; }
+.daily-startup-close { position: absolute; z-index: 2; top: 12px; right: 12px; }
+.daily-startup-mark { position: relative; display: grid; width: 88px; height: 88px; place-items: center; margin: 8px 0 26px; border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border)); border-radius: 27px; background: color-mix(in srgb, var(--accent) 7%, var(--bg)); box-shadow: 0 14px 34px color-mix(in srgb, var(--text) 9%, transparent), inset 0 1px 0 color-mix(in srgb, var(--bg) 65%, transparent); transform: rotate(-5deg); }
+.daily-startup-mark::before, .daily-startup-mark::after { position: absolute; width: 46px; height: 54px; border: 1.5px solid color-mix(in srgb, var(--accent) 28%, var(--border-strong)); border-radius: 7px; background: var(--panel); content: ""; }
+.daily-startup-mark::before { transform: translate(-9px, -5px) rotate(-10deg); }
+.daily-startup-mark::after { transform: translate(8px, 4px) rotate(9deg); }
+.daily-startup-mark .logo-mark { z-index: 1; width: 24px; height: 24px; border-radius: 8px 8px 8px 2px; box-shadow: 3px 3px 0 var(--ink-shadow); transform: rotate(5deg); }
+.daily-startup-kicker { margin: 0 0 9px; color: var(--accent-ink); font-size: 10px; font-weight: 750; letter-spacing: .16em; text-transform: uppercase; }
+.daily-startup-dialog h1 { max-width: 500px; margin: 0; font-size: clamp(28px, 5vw, 40px); font-weight: 700; letter-spacing: -.045em; line-height: 1.08; }
+.daily-startup-date { margin: 12px 0 0; color: var(--muted); font-size: 13px; font-weight: 600; }
+.daily-startup-copy { max-width: 405px; margin: 10px 0 25px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.daily-startup-actions { display: flex; align-items: center; justify-content: center; gap: 9px; flex-wrap: wrap; }
+.daily-startup-footnote { margin: 18px 0 0; color: var(--muted); font-size: 10.5px; line-height: 1.45; }
+html.glass-mode .daily-startup-dialog { background: var(--glass-panel); -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.5); backdrop-filter: blur(var(--glass-blur)) saturate(1.5); }
+html.glass-mode .daily-startup-card { background: radial-gradient(ellipse at 50% 12%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 48%), var(--glass-panel); }
+@keyframes daily-startup-enter { from { opacity: 0; transform: translateY(9px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .daily-startup-dialog[open] { animation: none; } }
 .screen-sleep-password-form { display: flex; flex-direction: column; gap: 8px; }
 .screen-sleep-password-form input { width: 100%; }
 /* This is a native modal dialog: showModal() places it in the browser top layer. */
@@ -1373,6 +1399,15 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
 <label class="session-restore-toggle" for="restoreTabsEnabled"><input id="restoreTabsEnabled" type="checkbox" checked><span>Restore web tabs after refresh</span></label>
 <button class="btn sm" id="clearSavedTabSessionBtn" type="button" disabled>Clear saved session</button>
 </section>
+<section class="session-restore-settings" aria-labelledby="dailyStartupSettingsTitle">
+<div class="control-help">
+<strong class="small" id="dailyStartupSettingsTitle">Daily startup screen</strong>
+<button type="button" class="help-trigger" data-help="dailyStartupHelp" aria-label="About the daily startup screen" aria-describedby="dailyStartupHelp" aria-expanded="false">?</button>
+</div>
+<p id="dailyStartupHelp" class="sr-only">When enabled, a brief welcome screen appears once per day in this browser. It is skipped for downloaded file copies and can be turned off at any time.</p>
+<label class="session-restore-toggle" for="dailyStartupEnabled"><input id="dailyStartupEnabled" type="checkbox" checked><span>Show startup screen once a day</span></label>
+<p class="small muted" id="dailyStartupSettingStatus">The welcome screen is enabled. This preference can be included with manual account sync.</p>
+</section>
 <section class="session-restore-settings" aria-labelledby="offlineStudyLinksTitle">
 <div class="control-help">
 <strong class="small" id="offlineStudyLinksTitle">Offline study links</strong>
@@ -1936,6 +1971,22 @@ website.com</pre>
 <p class="small muted">Designed primarily for ChromeOS with Chrome. Other systems may have limited support.</p>
 </div>
 <button class="btn primary" id="educationalUseContinue" type="button">I understand — continue</button>
+</dialog>
+<dialog class="daily-startup-dialog" id="dailyStartupDialog" aria-labelledby="dailyStartupTitle" aria-describedby="dailyStartupCopy">
+<div class="daily-startup-card">
+<div class="daily-startup-topline"><span class="logo-mark" aria-hidden="true"></span><span>Study Desk · Daily start</span></div>
+<button class="icon-btn daily-startup-close" id="dailyStartupClose" type="button" aria-label="Continue to Study Desk"><i data-ic="x"></i></button>
+<div class="daily-startup-mark" aria-hidden="true"><span class="logo-mark"></span></div>
+<p class="daily-startup-kicker" id="dailyStartupGreeting">Good morning</p>
+<h1 id="dailyStartupTitle">Your study desk is ready.</h1>
+<p class="daily-startup-date" id="dailyStartupDate"></p>
+<p class="daily-startup-copy" id="dailyStartupCopy">Your workspace is ready when you are.</p>
+<div class="daily-startup-actions">
+<button class="btn primary" id="dailyStartupContinue" type="button">Continue to Study Desk</button>
+<button class="btn" id="dailyStartupDisable" type="button">Turn off daily screen</button>
+</div>
+<p class="daily-startup-footnote">This screen appears once a day on this browser. Change it anytime in Settings.</p>
+</div>
 </dialog>
 <dialog id="compatibilityNotice" aria-labelledby="compatibilityTitle" style="max-width:540px;width:calc(100% - 32px);max-height:85vh;overflow:auto;padding:28px;border:2px solid var(--border-strong);border-radius:16px;background:var(--panel);color:var(--text);box-shadow:6px 6px 0 var(--ink-shadow)">
 <h2 id="compatibilityTitle">Made for ChromeOS</h2>
@@ -6463,7 +6514,7 @@ website.com</pre>
     'disguise_hotkey', 'disguise_idle', 'disguise_opacity', 'disguise_glass_enabled', 'disguise_glass_blur', 'disguise_glass_transparency',
     'disguise_wallpaper_url', 'disguise_wallpaper_opacity', 'disguise_options_hidden',
     'disguise_paniclink', 'disguise_sidebar_order', 'disguise_shortcuts',
-    'disguise_tab_memory_limit', 'disguise_theme', 'disguise_timer_minutes',
+    'disguise_tab_memory_limit', 'disguise_daily_startup_enabled', 'disguise_theme', 'disguise_timer_minutes',
     'disguise_title', 'disguise_favicon', 'disguise_blank_title',
     'disguise_notes', 'disguise_bookmarks',
     'disguise_admin_tab_sharing', 'disguise_shared_tabs'
@@ -9769,6 +9820,135 @@ website.com</pre>
       renderChecklist();
     });
   })();
+</script>
+<script>
+(function () {
+  'use strict';
+  var NT = window.NT;
+  var enabledKey = 'disguise_daily_startup_enabled';
+  var seenDayKey = 'study_desk_daily_startup_last_shown';
+  var toggle = document.getElementById('dailyStartupEnabled');
+  var status = document.getElementById('dailyStartupSettingStatus');
+  var dialog = document.getElementById('dailyStartupDialog');
+  var closeButton = document.getElementById('dailyStartupClose');
+  var continueButton = document.getElementById('dailyStartupContinue');
+  var disableButton = document.getElementById('dailyStartupDisable');
+  var enabled = true;
+  var startupTimer = 0;
+  var started = false;
+  if (!toggle || !dialog) return;
+
+  try {
+    var storedPreference = localStorage.getItem(enabledKey);
+    if (storedPreference === null) localStorage.setItem(enabledKey, 'true');
+    enabled = storedPreference !== 'false';
+  } catch (error) {}
+  toggle.checked = enabled;
+
+  function updateStatus() {
+    if (status) {
+      status.textContent = enabled
+        ? 'The welcome screen is enabled. This preference can be included with manual account sync.'
+        : 'The welcome screen is off. Turn it on here to see it once each day.';
+    }
+  }
+  function writePreference(value) {
+    enabled = !!value;
+    toggle.checked = enabled;
+    updateStatus();
+    try { localStorage.setItem(enabledKey, enabled ? 'true' : 'false'); }
+    catch (error) { if (NT && NT.toast) NT.toast('Could not save the daily startup setting', 'error'); }
+  }
+  toggle.addEventListener('change', function () {
+    writePreference(toggle.checked);
+  });
+  window.addEventListener('study-desk-cloud-sync', function (event) {
+    var changed = event && event.detail && event.detail.keys;
+    if (!Array.isArray(changed) || changed.indexOf(enabledKey) < 0) return;
+    var syncedValue = localStorage.getItem(enabledKey);
+    writePreference(syncedValue !== 'false');
+    if (!enabled && dialog.open) dialog.close('disabled');
+  });
+
+  function localDayKey(date) {
+    var parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit'
+    }).formatToParts(date);
+    var values = {};
+    parts.forEach(function (part) { values[part.type] = part.value; });
+    return values.year + '-' + values.month + '-' + values.day;
+  }
+  function isLocalOnlyCopy() {
+    return window.location.protocol === 'file:';
+  }
+  function hasBlockingSurface() {
+    if (NT && NT.isBackgroundSleeping && NT.isBackgroundSleeping()) return true;
+    if (document.getElementById('screenSleepOverlay')?.open) return true;
+    if (document.getElementById('extensionStoreView') && !document.getElementById('extensionStoreView').hidden) return true;
+    if (Array.prototype.some.call(document.querySelectorAll('dialog[open]'), function (item) { return item !== dialog; })) return true;
+    return !!document.querySelector('.overlay:not(.hidden)');
+  }
+  function fillWelcomeCopy(now) {
+    var hour = Number(new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Chicago', hour: 'numeric', hourCycle: 'h23'
+    }).format(now));
+    document.getElementById('dailyStartupGreeting').textContent =
+      hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+    document.getElementById('dailyStartupDate').textContent =
+      new Intl.DateTimeFormat(undefined, {
+        timeZone: 'America/Chicago', weekday: 'long', month: 'long', day: 'numeric'
+      }).format(now);
+    var hasRestorableSession = false;
+    try {
+      hasRestorableSession = localStorage.getItem('disguise_restore_tabs') !== 'false' &&
+        !!localStorage.getItem('disguise_tab_session');
+    } catch (error) {}
+    document.getElementById('dailyStartupCopy').textContent = hasRestorableSession
+      ? 'Your saved tabs and workspace are ready. Continue whenever you are.'
+      : 'Your workspace is ready for a fresh study session.';
+  }
+  function tryShowStartup() {
+    startupTimer = 0;
+    if (!enabled || started || isLocalOnlyCopy() || document.hidden) return;
+    if (hasBlockingSurface()) {
+      startupTimer = window.setTimeout(tryShowStartup, 500);
+      return;
+    }
+    var today = localDayKey(new Date());
+    try { if (localStorage.getItem(seenDayKey) === today) return; } catch (error) {}
+    started = true;
+    try { localStorage.setItem(seenDayKey, today); } catch (error) {}
+    fillWelcomeCopy(new Date());
+    try { dialog.showModal(); }
+    catch (error) { started = false; }
+  }
+  function scheduleStartup() {
+    if (startupTimer || started || !enabled || isLocalOnlyCopy()) return;
+    startupTimer = window.setTimeout(tryShowStartup, 350);
+  }
+  function closeStartup() {
+    if (dialog.open) dialog.close('continue');
+  }
+  continueButton.addEventListener('click', closeStartup);
+  closeButton.addEventListener('click', closeStartup);
+  disableButton.addEventListener('click', function () {
+    writePreference(false);
+    closeStartup();
+    if (NT && NT.toast) NT.toast('Daily startup screen turned off. You can re-enable it in Settings.');
+  });
+  dialog.addEventListener('cancel', function () {
+    // Dismissing with Escape still counts as this day's welcome.
+  });
+  document.addEventListener('close', scheduleStartup, true);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) scheduleStartup();
+  });
+  if (NT && NT.onBackgroundSleepChange) {
+    NT.onBackgroundSleepChange(function (sleeping) { if (!sleeping) scheduleStartup(); });
+  }
+  updateStatus();
+  scheduleStartup();
+})();
 </script>
 </body>
 </html>

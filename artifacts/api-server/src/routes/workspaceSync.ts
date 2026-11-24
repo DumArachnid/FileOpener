@@ -22,6 +22,7 @@ const SYNCABLE_KEYS = new Set([
   "disguise_sidebar_order",
   "disguise_shortcuts",
   "disguise_tab_memory_limit",
+  "disguise_daily_startup_enabled",
   "disguise_theme",
   "disguise_timer_minutes",
   "disguise_title",
