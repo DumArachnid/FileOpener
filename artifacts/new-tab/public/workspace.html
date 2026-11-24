@@ -424,11 +424,16 @@ html.glass-mode .account-dialog, html.glass-mode .admin-dialog, html.glass-mode 
 .session-restore-settings p { margin: 0; line-height: 1.45; }
 .daily-startup-dialog { position: fixed; inset: 0; width: auto; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; overflow: hidden; border: 0; border-radius: 0; background: var(--bg); color: var(--text); box-shadow: none; }
 html:has(.daily-startup-dialog[open]), body:has(.daily-startup-dialog[open]) { overflow: hidden; }
-.daily-startup-dialog::backdrop { background: color-mix(in srgb, var(--text) 28%, transparent); }
+.daily-startup-dialog::backdrop { background: color-mix(in srgb, var(--bg) 12%, transparent); }
 .daily-startup-dialog[open] { animation: daily-startup-enter .26s var(--ease) both; }
-.daily-startup-card { position: relative; display: grid; width: 100%; min-height: 100dvh; place-items: center; padding: 54px 24px 48px; overflow: hidden; text-align: center; background: var(--bg); }
-.daily-startup-content { width: min(540px, 100%); display: flex; flex-direction: column; align-items: center; transform: translateY(-2vh); }
-.daily-startup-battery { position: absolute; top: 24px; right: 28px; color: var(--text); font-size: clamp(17px, 2.4vw, 28px); font-weight: 700; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+.daily-startup-card { position: relative; isolation: isolate; display: grid; width: 100%; min-height: 100dvh; place-items: center; padding: 54px 24px 48px; overflow: hidden; text-align: center; background: var(--bg); }
+.daily-startup-wallpaper { position: absolute; z-index: 0; inset: 0; overflow: hidden; opacity: var(--wallpaper-opacity, .8); pointer-events: none; }
+.daily-startup-wallpaper[hidden] { display: none; }
+.daily-startup-wallpaper img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.daily-startup-wallpaper img.pixelated-upscale { image-rendering: pixelated; image-rendering: crisp-edges; }
+.daily-startup-card::before { position: absolute; z-index: 1; inset: 0; background: color-mix(in srgb, var(--bg) 12%, transparent); content: ""; pointer-events: none; }
+.daily-startup-content { position: relative; z-index: 2; width: min(540px, 100%); display: flex; flex-direction: column; align-items: center; transform: translateY(-2vh); }
+.daily-startup-battery { position: absolute; z-index: 2; top: 24px; right: 28px; color: var(--text); font-size: clamp(17px, 2.4vw, 28px); font-weight: 700; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
 .daily-startup-battery[hidden] { display: none; }
 .daily-startup-date { margin: 0 0 2px; color: var(--text); font-size: clamp(18px, 2.8vw, 27px); font-weight: 600; }
 .daily-startup-clock { display: block; margin: 0; color: var(--text); font-size: clamp(78px, 14vw, 144px); font-weight: 700; letter-spacing: -.075em; line-height: .98; font-variant-numeric: tabular-nums; }
@@ -442,25 +447,26 @@ html:has(.daily-startup-dialog[open]), body:has(.daily-startup-dialog[open]) { o
 .daily-startup-auth-form label { margin: 0; color: var(--text); font-size: 11px; text-align: left; }
 .daily-startup-auth-form input { display: block; width: 100%; min-height: 44px; margin-top: 5px; padding: 9px 11px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--input-bg); color: var(--text); }
 .daily-startup-auth-form input:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
-.daily-startup-password-row { display: flex; width: min(430px, 100%); min-height: 72px; align-items: center; margin-top: clamp(72px, 13vh, 120px); border-radius: 999px; padding: 0 10px 0 25px; background: var(--text); color: var(--bg); transition: box-shadow .18s ease, transform .18s ease; }
+.daily-startup-password-row { display: flex; width: min(430px, 100%); min-height: 72px; align-items: center; margin-top: clamp(72px, 13vh, 120px); border: 1px solid var(--border-strong); border-radius: 999px; padding: 0 10px 0 25px; background: var(--panel); color: var(--text); transition: box-shadow .18s ease, transform .18s ease; }
 .daily-startup-password-row:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 32%, transparent); }
-.daily-startup-password-row input { flex: 1; width: 0; min-width: 0; min-height: 68px; margin: 0; border: 0; border-radius: 999px; padding: 0 8px; outline: none; background: transparent; color: var(--bg); font: 400 clamp(23px, 4vw, 39px) var(--main-font); text-align: center; }
-.daily-startup-password-row input::placeholder { color: var(--bg); opacity: .92; }
+.daily-startup-password-row input { flex: 1; width: 0; min-width: 0; min-height: 68px; margin: 0; border: 0; border-radius: 999px; padding: 0 8px; outline: none; background: transparent; color: var(--text); font: 400 clamp(23px, 4vw, 39px) var(--main-font); text-align: center; }
+.daily-startup-password-row input::placeholder { color: var(--muted); opacity: .92; }
 .daily-startup-password-row input:focus-visible { box-shadow: none; outline: 0; }
-.daily-startup-password-row button { display: grid; width: 46px; height: 46px; flex: none; place-items: center; border: 1px solid color-mix(in srgb, var(--bg) 30%, transparent); border-radius: 50%; background: transparent; color: var(--bg); font-size: 24px; line-height: 1; cursor: pointer; transition: background .16s ease, transform .16s ease; }
-.daily-startup-password-row button:hover { background: color-mix(in srgb, var(--bg) 16%, transparent); transform: translateX(2px); }
+.daily-startup-password-row button { display: grid; width: 46px; height: 46px; flex: none; place-items: center; border: 0; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 24px; line-height: 1; cursor: pointer; transition: background .16s ease, transform .16s ease; }
+.daily-startup-password-row button:hover { background: var(--accent-hover); color: var(--on-accent-hover); transform: translateX(2px); }
 .daily-startup-password-row button:disabled { opacity: .5; cursor: wait; transform: none; }
 .daily-startup-auth-form .btn { width: 100%; min-height: 46px; margin-top: 4px; border: 0; border-radius: 999px; background: var(--text); color: var(--bg); }
 .daily-startup-auth-error { min-height: 1.4em; margin: 9px 0 0 !important; color: var(--danger) !important; font-size: 12px !important; text-align: center !important; }
 .daily-startup-auth-links { display: flex; justify-content: center; gap: 12px; margin-top: 10px; }
 .daily-startup-auth-links button { border: 0; padding: 4px 6px; background: none; color: var(--text); font: 700 15px var(--main-font); text-decoration: none; cursor: pointer; }
 .daily-startup-auth-links button:hover { text-decoration: underline; }
-.daily-startup-setup-action { position: absolute; top: 18px; left: 24px; z-index: 4; }
+.daily-startup-setup-action { position: absolute; top: 18px; left: 24px; z-index: 3; }
 #dailyStartupDisable { border: 0; padding: 4px 0; background: none; color: var(--muted); font: 600 12px var(--main-font); cursor: pointer; }
 #dailyStartupDisable:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
-.daily-startup-footnote { position: absolute; right: 24px; bottom: 17px; left: 24px; margin: 0; color: var(--muted); font-size: 10.5px; line-height: 1.45; }
+.daily-startup-footnote { position: absolute; z-index: 2; right: 24px; bottom: 17px; left: 24px; margin: 0; color: var(--muted); font-size: 10.5px; line-height: 1.45; }
 .daily-startup-dialog[hidden] { display: none !important; }
-html.glass-mode .daily-startup-dialog, html.glass-mode .daily-startup-card { background: var(--bg); }
+html.has-wallpaper .daily-startup-wallpaper { display: block; }
+.daily-startup-dialog.startup-glass-enabled .daily-startup-content { border: 1px solid var(--border); border-radius: 22px; padding: 24px clamp(18px, 4vw, 36px); background: var(--glass-panel); box-shadow: 0 18px 60px color-mix(in srgb, var(--text) 18%, transparent); -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.5); backdrop-filter: blur(var(--glass-blur)) saturate(1.5); }
 @keyframes daily-startup-enter { from { opacity: 0; } to { opacity: 1; } }
 @media (max-width: 560px) {
   .daily-startup-card { padding: 50px 18px 54px; }
@@ -1312,6 +1318,15 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
 </div>
 </div>
 
+<div class="glass-setting">
+<div class="control-help">
+<label class="glass-setting-toggle" for="startupGlassToggle" style="flex:1"><input id="startupGlassToggle" type="checkbox"><span>Frosted glass on startup screen</span></label>
+<button type="button" class="help-trigger" data-help="startupGlassHelp" aria-label="About startup-screen frosted glass" aria-describedby="startupGlassHelp" aria-expanded="false">?</button>
+</div>
+<p id="startupGlassHelp" class="sr-only">When enabled, the startup screen uses the selected wallpaper, panel color, blur strength, and glass transparency. This setting is off by default and applies only to the startup screen.</p>
+<p class="small muted tight">Uses your wallpaper and current glass settings. Off by default.</p>
+</div>
+
 <div class="wallpaper-setting">
 <div>
 <div class="control-help">
@@ -2020,6 +2035,7 @@ website.com</pre>
 </dialog>
 <dialog class="daily-startup-dialog" id="dailyStartupDialog" aria-labelledby="dailyStartupTitle" aria-describedby="dailyStartupCopy">
 <div class="daily-startup-card">
+<div class="daily-startup-wallpaper" aria-hidden="true" hidden><img id="dailyStartupWallpaperImage" alt=""></div>
 <div class="daily-startup-setup-action"><button id="dailyStartupDisable" type="button">Turn off startup screen</button></div>
 <div class="daily-startup-battery" id="dailyStartupBattery" hidden aria-label="Battery percentage"></div>
 <div class="daily-startup-content">
@@ -2435,7 +2451,7 @@ website.com</pre>
   const opacitySlider = el('opacitySlider'), opacityVal = el('opacityVal');
   const glassModeToggle = el('glassModeToggle'), glassBlurSlider = el('glassBlurSlider'), glassBlurValue = el('glassBlurValue');
   const glassTransparencySlider = el('glassTransparencySlider'), glassTransparencyValue = el('glassTransparencyValue');
-  const wallpaperImage = el('wallpaperImage');
+  const wallpaperImage = el('wallpaperImage'), startupWallpaperImage = el('dailyStartupWallpaperImage');
   const wallpaperUrlInput = el('wallpaperUrlInput'), wallpaperFileInput = el('wallpaperFileInput');
   const applyWallpaperUrlBtn = el('applyWallpaperUrlBtn'), clearWallpaperBtn = el('clearWallpaperBtn');
   const wallpaperStatus = el('wallpaperStatus'), wallpaperOpacitySlider = el('wallpaperOpacitySlider'), wallpaperOpacityValue = el('wallpaperOpacityValue');
@@ -2838,10 +2854,12 @@ website.com</pre>
     if (!wallpaperImage.naturalWidth || !wallpaperImage.naturalHeight) return;
     if (wallpaperImage.dataset.vectorImage === 'true') {
       wallpaperImage.classList.remove('pixelated-upscale');
+      startupWallpaperImage.classList.remove('pixelated-upscale');
       return;
     }
     const scale = Math.max(window.innerWidth / wallpaperImage.naturalWidth, window.innerHeight / wallpaperImage.naturalHeight);
     wallpaperImage.classList.toggle('pixelated-upscale', scale > 1.05);
+    startupWallpaperImage.classList.toggle('pixelated-upscale', scale > 1.05);
   }
   window.addEventListener('resize', updateWallpaperImageScaling);
   function displayWallpaper(src, label, objectUrl, vectorImage) {
@@ -2857,11 +2875,13 @@ website.com</pre>
         wallpaperImage.onload = null;
         wallpaperImage.onerror = null;
         if (success) {
+          startupWallpaperImage.src = wallpaperImage.currentSrc || src;
           updateWallpaperImageScaling();
           document.documentElement.classList.add('has-wallpaper');
           updateWallpaperStatus(label, false);
           resolve(true);
         } else {
+          startupWallpaperImage.removeAttribute('src');
           document.documentElement.classList.remove('has-wallpaper');
           updateWallpaperStatus('Could not display this wallpaper.', true);
           resolve(false);
@@ -2881,6 +2901,7 @@ website.com</pre>
     wallpaperImage.onload = null;
     wallpaperImage.onerror = null;
     wallpaperImage.removeAttribute('src');
+    startupWallpaperImage.removeAttribute('src');
     wallpaperImage.classList.remove('pixelated-upscale');
     delete wallpaperImage.dataset.vectorImage;
     document.documentElement.classList.remove('has-wallpaper');
@@ -6592,7 +6613,7 @@ website.com</pre>
     'disguise_hotkey', 'disguise_idle', 'disguise_opacity', 'disguise_glass_enabled', 'disguise_glass_blur', 'disguise_glass_transparency',
     'disguise_wallpaper_url', 'disguise_wallpaper_opacity', 'disguise_options_hidden',
     'disguise_paniclink', 'disguise_sidebar_order', 'disguise_shortcuts',
-    'disguise_tab_memory_limit', 'disguise_daily_startup_enabled', 'disguise_daily_startup_every_visit', 'disguise_theme', 'disguise_timer_minutes',
+    'disguise_tab_memory_limit', 'disguise_daily_startup_enabled', 'disguise_daily_startup_every_visit', 'disguise_startup_glass_enabled', 'disguise_theme', 'disguise_timer_minutes',
     'disguise_title', 'disguise_favicon', 'disguise_blank_title',
     'disguise_notes', 'disguise_bookmarks',
     'disguise_admin_tab_sharing', 'disguise_shared_tabs'
@@ -9905,11 +9926,13 @@ website.com</pre>
   var NT = window.NT;
   var enabledKey = 'disguise_daily_startup_enabled';
   var everyVisitKey = 'disguise_daily_startup_every_visit';
+  var startupGlassKey = 'disguise_startup_glass_enabled';
   var credentialKey = 'disguise_daily_startup_credential';
   var seenDayKey = 'study_desk_daily_startup_last_shown_v2';
   var unlockedDayKey = 'study_desk_daily_startup_unlocked_day';
   var toggle = document.getElementById('dailyStartupEnabled');
   var everyVisitToggle = document.getElementById('dailyStartupEveryVisit');
+  var startupGlassToggle = document.getElementById('startupGlassToggle');
   var status = document.getElementById('dailyStartupSettingStatus');
   var dialog = document.getElementById('dailyStartupDialog');
   var disableButton = document.getElementById('dailyStartupDisable');
@@ -9927,6 +9950,7 @@ website.com</pre>
   var cryptoIterations = 120000;
   var enabled = true;
   var everyVisit = false;
+  var startupGlassEnabled = false;
   var startupTimer = 0;
   var startupClockTimer = 0;
   var started = false;
@@ -9940,6 +9964,9 @@ website.com</pre>
   toggle.checked = enabled;
   try { everyVisit = localStorage.getItem(everyVisitKey) === 'true'; } catch (error) {}
   everyVisitToggle.checked = everyVisit;
+  try { startupGlassEnabled = localStorage.getItem(startupGlassKey) === 'true'; } catch (error) {}
+  startupGlassToggle.checked = startupGlassEnabled;
+  dialog.classList.toggle('startup-glass-enabled', startupGlassEnabled);
 
   function localDayKey(date) {
     var parts = new Intl.DateTimeFormat('en-US', {
@@ -10045,6 +10072,16 @@ website.com</pre>
   everyVisitToggle.addEventListener('change', function () {
     writeEveryVisitPreference(everyVisitToggle.checked);
   });
+  function writeStartupGlassPreference(value) {
+    startupGlassEnabled = !!value;
+    startupGlassToggle.checked = startupGlassEnabled;
+    dialog.classList.toggle('startup-glass-enabled', startupGlassEnabled);
+    try { localStorage.setItem(startupGlassKey, startupGlassEnabled ? 'true' : 'false'); }
+    catch (error) { if (NT && NT.toast) NT.toast('Could not save the startup-screen glass setting', 'error'); }
+  }
+  startupGlassToggle.addEventListener('change', function () {
+    writeStartupGlassPreference(startupGlassToggle.checked);
+  });
   window.addEventListener('study-desk-cloud-sync', function (event) {
     var changed = event && event.detail && event.detail.keys;
     if (!Array.isArray(changed)) return;
@@ -10057,6 +10094,11 @@ website.com</pre>
       var syncedEveryVisitValue = null;
       try { syncedEveryVisitValue = localStorage.getItem(everyVisitKey); } catch (error) {}
       writeEveryVisitPreference(syncedEveryVisitValue === 'true');
+    }
+    if (changed.indexOf(startupGlassKey) >= 0) {
+      var syncedStartupGlass = null;
+      try { syncedStartupGlass = localStorage.getItem(startupGlassKey); } catch (error) {}
+      writeStartupGlassPreference(syncedStartupGlass === 'true');
     }
     if (!enabled && dialog.open) dialog.close('disabled');
   });
@@ -10303,7 +10345,7 @@ website.com</pre>
     }
   });
   window.addEventListener('storage', function (event) {
-    if (event.key !== credentialKey && event.key !== enabledKey && event.key !== everyVisitKey) return;
+    if (event.key !== credentialKey && event.key !== enabledKey && event.key !== everyVisitKey && event.key !== startupGlassKey) return;
     if (event.key === credentialKey) {
       updateCredentialSettings();
       if (dialog.open) showCredentialMode(readCredential());
@@ -10318,6 +10360,11 @@ website.com</pre>
       everyVisit = event.newValue === 'true';
       everyVisitToggle.checked = everyVisit;
       updateStatus();
+    }
+    if (event.key === startupGlassKey) {
+      startupGlassEnabled = event.newValue === 'true';
+      startupGlassToggle.checked = startupGlassEnabled;
+      dialog.classList.toggle('startup-glass-enabled', startupGlassEnabled);
     }
   });
   document.addEventListener('close', scheduleStartup, true);
