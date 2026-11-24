@@ -1414,11 +1414,13 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
 </section>
 <section class="session-restore-settings" aria-labelledby="dailyStartupSettingsTitle">
 <div class="control-help">
-<strong class="small" id="dailyStartupSettingsTitle">Daily startup screen</strong>
+<strong class="small" id="dailyStartupSettingsTitle">Startup screen</strong>
 <button type="button" class="help-trigger" data-help="dailyStartupHelp" aria-label="About the daily startup screen" aria-describedby="dailyStartupHelp" aria-expanded="false">?</button>
 </div>
-<p id="dailyStartupHelp" class="sr-only">When enabled, a brief welcome screen appears once per day in this browser. It is skipped for downloaded file copies and can be turned off at any time.</p>
+<p id="dailyStartupHelp" class="sr-only">The startup screen can appear once per day or every time Study Desk opens. It is skipped for downloaded file copies and can be turned off at any time.</p>
 <label class="session-restore-toggle" for="dailyStartupEnabled"><input id="dailyStartupEnabled" type="checkbox" checked><span>Show startup screen once a day</span></label>
+<label class="session-restore-toggle" for="dailyStartupEveryVisit"><input id="dailyStartupEveryVisit" type="checkbox"><span>Also show it every time Study Desk opens</span></label>
+<p class="small muted" id="dailyStartupEveryVisitHelp">Off by default. When enabled, the startup screen appears again on each page load, even if it appeared earlier today.</p>
 <p class="small muted" id="dailyStartupSettingStatus">The welcome screen is enabled. This preference can be included with manual account sync.</p>
 </section>
 <section class="session-restore-settings" aria-labelledby="dailyStartupCredentialsTitle">
@@ -6561,7 +6563,7 @@ website.com</pre>
     'disguise_hotkey', 'disguise_idle', 'disguise_opacity', 'disguise_glass_enabled', 'disguise_glass_blur', 'disguise_glass_transparency',
     'disguise_wallpaper_url', 'disguise_wallpaper_opacity', 'disguise_options_hidden',
     'disguise_paniclink', 'disguise_sidebar_order', 'disguise_shortcuts',
-    'disguise_tab_memory_limit', 'disguise_daily_startup_enabled', 'disguise_theme', 'disguise_timer_minutes',
+    'disguise_tab_memory_limit', 'disguise_daily_startup_enabled', 'disguise_daily_startup_every_visit', 'disguise_theme', 'disguise_timer_minutes',
     'disguise_title', 'disguise_favicon', 'disguise_blank_title',
     'disguise_notes', 'disguise_bookmarks',
     'disguise_admin_tab_sharing', 'disguise_shared_tabs'
@@ -9873,10 +9875,12 @@ website.com</pre>
   'use strict';
   var NT = window.NT;
   var enabledKey = 'disguise_daily_startup_enabled';
+  var everyVisitKey = 'disguise_daily_startup_every_visit';
   var credentialKey = 'disguise_daily_startup_credential';
   var seenDayKey = 'study_desk_daily_startup_last_shown_v2';
   var unlockedDayKey = 'study_desk_daily_startup_unlocked_day';
   var toggle = document.getElementById('dailyStartupEnabled');
+  var everyVisitToggle = document.getElementById('dailyStartupEveryVisit');
   var status = document.getElementById('dailyStartupSettingStatus');
   var dialog = document.getElementById('dailyStartupDialog');
   var disableButton = document.getElementById('dailyStartupDisable');
@@ -9893,6 +9897,7 @@ website.com</pre>
   var encoder = new TextEncoder();
   var cryptoIterations = 120000;
   var enabled = true;
+  var everyVisit = false;
   var startupTimer = 0;
   var started = false;
   if (!toggle || !dialog || !setupForm || !loginForm || !settingsForm) return;
@@ -9903,6 +9908,8 @@ website.com</pre>
     enabled = storedPreference !== 'false';
   } catch (error) {}
   toggle.checked = enabled;
+  try { everyVisit = localStorage.getItem(everyVisitKey) === 'true'; } catch (error) {}
+  everyVisitToggle.checked = everyVisit;
 
   function localDayKey(date) {
     var parts = new Intl.DateTimeFormat('en-US', {
@@ -9981,9 +9988,11 @@ website.com</pre>
 
   function updateStatus() {
     if (status) {
-      status.textContent = enabled
-        ? 'The welcome screen is enabled. This preference can be included with manual account sync; its local sign-in is not synced.'
-        : 'The welcome screen is off. Turn it on here to see it once each day.';
+      status.textContent = !enabled
+        ? 'The startup screen is off. Turn on the first option to use either schedule.'
+        : everyVisit
+          ? 'The startup screen appears each time Study Desk opens. These preferences can be included with manual account sync; its local sign-in is not synced.'
+          : 'The startup screen appears once per day. Turn on the next option to show it on every visit.';
     }
   }
   function writePreference(value) {
@@ -9996,12 +10005,29 @@ website.com</pre>
   toggle.addEventListener('change', function () {
     writePreference(toggle.checked);
   });
+  function writeEveryVisitPreference(value) {
+    everyVisit = !!value;
+    everyVisitToggle.checked = everyVisit;
+    updateStatus();
+    try { localStorage.setItem(everyVisitKey, everyVisit ? 'true' : 'false'); }
+    catch (error) { if (NT && NT.toast) NT.toast('Could not save the every-visit startup setting', 'error'); }
+  }
+  everyVisitToggle.addEventListener('change', function () {
+    writeEveryVisitPreference(everyVisitToggle.checked);
+  });
   window.addEventListener('study-desk-cloud-sync', function (event) {
     var changed = event && event.detail && event.detail.keys;
-    if (!Array.isArray(changed) || changed.indexOf(enabledKey) < 0) return;
-    var syncedValue = null;
-    try { syncedValue = localStorage.getItem(enabledKey); } catch (error) {}
-    writePreference(syncedValue !== 'false');
+    if (!Array.isArray(changed)) return;
+    if (changed.indexOf(enabledKey) >= 0) {
+      var syncedValue = null;
+      try { syncedValue = localStorage.getItem(enabledKey); } catch (error) {}
+      writePreference(syncedValue !== 'false');
+    }
+    if (changed.indexOf(everyVisitKey) >= 0) {
+      var syncedEveryVisitValue = null;
+      try { syncedEveryVisitValue = localStorage.getItem(everyVisitKey); } catch (error) {}
+      writeEveryVisitPreference(syncedEveryVisitValue === 'true');
+    }
     if (!enabled && dialog.open) dialog.close('disabled');
   });
 
@@ -10061,7 +10087,7 @@ website.com</pre>
       seenToday = localStorage.getItem(seenDayKey) === today;
       unlockedToday = localStorage.getItem(unlockedDayKey) === today;
     } catch (error) {}
-    if (seenToday && record && unlockedToday) return;
+    if (!everyVisit && seenToday && record && unlockedToday) return;
     started = true;
     try { localStorage.setItem(seenDayKey, today); } catch (error) {}
     fillWelcomeCopy(new Date());
@@ -10227,7 +10253,7 @@ website.com</pre>
     }
   });
   window.addEventListener('storage', function (event) {
-    if (event.key !== credentialKey && event.key !== enabledKey) return;
+    if (event.key !== credentialKey && event.key !== enabledKey && event.key !== everyVisitKey) return;
     if (event.key === credentialKey) {
       updateCredentialSettings();
       if (dialog.open) showCredentialMode(readCredential());
@@ -10237,6 +10263,11 @@ website.com</pre>
       toggle.checked = enabled;
       updateStatus();
       if (!enabled && dialog.open) dialog.close('disabled');
+    }
+    if (event.key === everyVisitKey) {
+      everyVisit = event.newValue === 'true';
+      everyVisitToggle.checked = everyVisit;
+      updateStatus();
     }
   });
   document.addEventListener('close', scheduleStartup, true);
