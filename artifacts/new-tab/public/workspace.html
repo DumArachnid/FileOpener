@@ -1447,11 +1447,11 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
 <strong class="small" id="dailyStartupSettingsTitle">Startup screen</strong>
 <button type="button" class="help-trigger" data-help="dailyStartupHelp" aria-label="About the daily startup screen" aria-describedby="dailyStartupHelp" aria-expanded="false">?</button>
 </div>
-<p id="dailyStartupHelp" class="sr-only">The startup screen can appear once per day or every time Study Desk opens. It is skipped for downloaded file copies and can be turned off at any time.</p>
-<label class="session-restore-toggle" for="dailyStartupEnabled"><input id="dailyStartupEnabled" type="checkbox" checked><span>Show startup screen once a day</span></label>
+<p id="dailyStartupHelp" class="sr-only">The startup screen is off by default. Enable it with the first toggle to show it once per day; the optional second toggle shows it every time Study Desk opens. It is skipped for downloaded file copies and can be turned off at any time.</p>
+<label class="session-restore-toggle" for="dailyStartupEnabled"><input id="dailyStartupEnabled" type="checkbox"><span>Show startup screen once a day</span></label>
 <label class="session-restore-toggle" for="dailyStartupEveryVisit"><input id="dailyStartupEveryVisit" type="checkbox"><span>Also show it every time Study Desk opens</span></label>
 <p class="small muted" id="dailyStartupEveryVisitHelp">Off by default. When enabled, the startup screen appears again on each page load, even if it appeared earlier today.</p>
-<p class="small muted" id="dailyStartupSettingStatus">The welcome screen is enabled. This preference can be included with manual account sync.</p>
+<p class="small muted" id="dailyStartupSettingStatus">The startup screen is off by default. Enable it here to choose a schedule.</p>
 </section>
 <section class="session-restore-settings" aria-labelledby="dailyStartupCredentialsTitle">
 <div class="control-help">
@@ -1467,7 +1467,7 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
 <button class="btn sm primary" id="saveDailyStartupCredentialsBtn" type="submit">Set local sign-in</button>
 </form>
 <button class="btn sm danger-ghost hidden" id="removeDailyStartupCredentialsBtn" type="button">Remove local sign-in</button>
-<p class="small muted tight" id="dailyStartupCredentialsStatus" role="status" aria-live="polite">No local sign-in is set. The daily screen will ask you to create one.</p>
+<p class="small muted tight" id="dailyStartupCredentialsStatus" role="status" aria-live="polite">No local sign-in is set. If the startup screen is enabled, it will ask you to create one.</p>
 </section>
 <section class="session-restore-settings" aria-labelledby="offlineStudyLinksTitle">
 <div class="control-help">
@@ -6613,7 +6613,7 @@ website.com</pre>
     'disguise_hotkey', 'disguise_idle', 'disguise_opacity', 'disguise_glass_enabled', 'disguise_glass_blur', 'disguise_glass_transparency',
     'disguise_wallpaper_url', 'disguise_wallpaper_opacity', 'disguise_options_hidden',
     'disguise_paniclink', 'disguise_sidebar_order', 'disguise_shortcuts',
-    'disguise_tab_memory_limit', 'disguise_daily_startup_enabled', 'disguise_daily_startup_every_visit', 'disguise_startup_glass_enabled', 'disguise_theme', 'disguise_timer_minutes',
+    'disguise_tab_memory_limit', 'disguise_daily_startup_enabled', 'disguise_daily_startup_opt_in_v1', 'disguise_daily_startup_every_visit', 'disguise_startup_glass_enabled', 'disguise_theme', 'disguise_timer_minutes',
     'disguise_title', 'disguise_favicon', 'disguise_blank_title',
     'disguise_notes', 'disguise_bookmarks',
     'disguise_admin_tab_sharing', 'disguise_shared_tabs'
@@ -9925,6 +9925,7 @@ website.com</pre>
   'use strict';
   var NT = window.NT;
   var enabledKey = 'disguise_daily_startup_enabled';
+  var optInKey = 'disguise_daily_startup_opt_in_v1';
   var everyVisitKey = 'disguise_daily_startup_every_visit';
   var startupGlassKey = 'disguise_startup_glass_enabled';
   var credentialKey = 'disguise_daily_startup_credential';
@@ -9948,7 +9949,7 @@ website.com</pre>
   var removeCredentialButton = document.getElementById('removeDailyStartupCredentialsBtn');
   var encoder = new TextEncoder();
   var cryptoIterations = 120000;
-  var enabled = true;
+  var enabled = false;
   var everyVisit = false;
   var startupGlassEnabled = false;
   var startupTimer = 0;
@@ -9958,8 +9959,16 @@ website.com</pre>
 
   try {
     var storedPreference = localStorage.getItem(enabledKey);
-    if (storedPreference === null) localStorage.setItem(enabledKey, 'true');
-    enabled = storedPreference !== 'false';
+    var storedOptIn = localStorage.getItem(optInKey);
+    if (storedOptIn === null) {
+      // Older versions enabled this by default. Require an explicit opt-in after upgrading.
+      localStorage.setItem(enabledKey, 'false');
+      localStorage.setItem(optInKey, 'false');
+      storedPreference = 'false';
+      storedOptIn = 'false';
+    }
+    enabled = storedPreference === 'true' && storedOptIn === 'true';
+    if (!enabled && storedPreference !== 'false') localStorage.setItem(enabledKey, 'false');
   } catch (error) {}
   toggle.checked = enabled;
   try { everyVisit = localStorage.getItem(everyVisitKey) === 'true'; } catch (error) {}
@@ -10039,7 +10048,7 @@ website.com</pre>
       settingsStatus.textContent = 'Local sign-in is set for “' + record.username + '” on this browser only.';
     } else {
       if (document.activeElement !== settingsUsername) settingsUsername.value = '';
-      settingsStatus.textContent = 'No local sign-in is set. The daily screen will ask you to create one.';
+      settingsStatus.textContent = 'No local sign-in is set. If the startup screen is enabled, it will ask you to create one.';
     }
   }
 
@@ -10056,7 +10065,10 @@ website.com</pre>
     enabled = !!value;
     toggle.checked = enabled;
     updateStatus();
-    try { localStorage.setItem(enabledKey, enabled ? 'true' : 'false'); }
+    try {
+      localStorage.setItem(enabledKey, enabled ? 'true' : 'false');
+      localStorage.setItem(optInKey, enabled ? 'true' : 'false');
+    }
     catch (error) { if (NT && NT.toast) NT.toast('Could not save the daily startup setting', 'error'); }
   }
   toggle.addEventListener('change', function () {
@@ -10085,10 +10097,10 @@ website.com</pre>
   window.addEventListener('study-desk-cloud-sync', function (event) {
     var changed = event && event.detail && event.detail.keys;
     if (!Array.isArray(changed)) return;
-    if (changed.indexOf(enabledKey) >= 0) {
-      var syncedValue = null;
-      try { syncedValue = localStorage.getItem(enabledKey); } catch (error) {}
-      writePreference(syncedValue !== 'false');
+    if (changed.indexOf(enabledKey) >= 0 || changed.indexOf(optInKey) >= 0) {
+      var syncedValue = false;
+      try { syncedValue = localStorage.getItem(enabledKey) === 'true' && localStorage.getItem(optInKey) === 'true'; } catch (error) {}
+      writePreference(syncedValue);
     }
     if (changed.indexOf(everyVisitKey) >= 0) {
       var syncedEveryVisitValue = null;
@@ -10345,13 +10357,13 @@ website.com</pre>
     }
   });
   window.addEventListener('storage', function (event) {
-    if (event.key !== credentialKey && event.key !== enabledKey && event.key !== everyVisitKey && event.key !== startupGlassKey) return;
+    if (event.key !== credentialKey && event.key !== enabledKey && event.key !== optInKey && event.key !== everyVisitKey && event.key !== startupGlassKey) return;
     if (event.key === credentialKey) {
       updateCredentialSettings();
       if (dialog.open) showCredentialMode(readCredential());
     }
-    if (event.key === enabledKey) {
-      enabled = event.newValue !== 'false';
+    if (event.key === enabledKey || event.key === optInKey) {
+      enabled = localStorage.getItem(enabledKey) === 'true' && localStorage.getItem(optInKey) === 'true';
       toggle.checked = enabled;
       updateStatus();
       if (!enabled && dialog.open) dialog.close('disabled');
