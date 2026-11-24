@@ -422,44 +422,59 @@ html.glass-mode .account-dialog, html.glass-mode .admin-dialog, html.glass-mode 
 .session-restore-toggle { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--text); font-size: 12px; }
 .session-restore-toggle input { width: auto; margin: 0; accent-color: var(--accent); }
 .session-restore-settings p { margin: 0; line-height: 1.45; }
-.daily-startup-dialog { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; overflow: auto; border: 0; border-radius: 0; background: var(--panel); color: var(--text); box-shadow: none; }
-.daily-startup-dialog::backdrop { background: color-mix(in srgb, var(--text) 42%, transparent); backdrop-filter: blur(9px) saturate(.85); }
-.daily-startup-dialog[open] { animation: daily-startup-enter .32s var(--ease) both; }
-.daily-startup-card { position: relative; display: flex; width: 100%; min-height: 100dvh; flex-direction: column; align-items: center; justify-content: center; padding: clamp(72px, 10vh, 110px) clamp(20px, 6vw, 88px) clamp(28px, 7vh, 60px); overflow: hidden; text-align: center; background: radial-gradient(ellipse at 50% 12%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 48%), var(--panel); }
-.daily-startup-card::before, .daily-startup-card::after { position: absolute; z-index: 0; width: 240px; height: 240px; border: 1px solid color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 50%; content: ""; pointer-events: none; }
-.daily-startup-card::before { top: -172px; left: -120px; }
-.daily-startup-card::after { right: -130px; bottom: -184px; width: 300px; height: 300px; }
-.daily-startup-card > * { position: relative; z-index: 1; }
-.daily-startup-topline { position: absolute !important; top: 18px; left: 20px; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
-.daily-startup-topline .logo-mark { width: 11px; height: 11px; }
-.daily-startup-close { position: absolute; z-index: 2; top: 12px; right: 12px; }
-.daily-startup-mark { position: relative; display: grid; width: 88px; height: 88px; place-items: center; margin: 8px 0 26px; border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border)); border-radius: 27px; background: color-mix(in srgb, var(--accent) 7%, var(--bg)); box-shadow: 0 14px 34px color-mix(in srgb, var(--text) 9%, transparent), inset 0 1px 0 color-mix(in srgb, var(--bg) 65%, transparent); transform: rotate(-5deg); }
-.daily-startup-mark::before, .daily-startup-mark::after { position: absolute; width: 46px; height: 54px; border: 1.5px solid color-mix(in srgb, var(--accent) 28%, var(--border-strong)); border-radius: 7px; background: var(--panel); content: ""; }
-.daily-startup-mark::before { transform: translate(-9px, -5px) rotate(-10deg); }
-.daily-startup-mark::after { transform: translate(8px, 4px) rotate(9deg); }
-.daily-startup-mark .logo-mark { z-index: 1; width: 24px; height: 24px; border-radius: 8px 8px 8px 2px; box-shadow: 3px 3px 0 var(--ink-shadow); transform: rotate(5deg); }
-.daily-startup-kicker { margin: 0 0 9px; color: var(--accent-ink); font-size: 10px; font-weight: 750; letter-spacing: .16em; text-transform: uppercase; }
-.daily-startup-dialog h1 { max-width: 500px; margin: 0; font-size: clamp(28px, 5vw, 40px); font-weight: 700; letter-spacing: -.045em; line-height: 1.08; }
-.daily-startup-date { margin: 12px 0 0; color: var(--muted); font-size: 13px; font-weight: 600; }
-.daily-startup-copy { max-width: 405px; margin: 10px 0 25px; color: var(--muted); font-size: 13px; line-height: 1.55; }
-.daily-startup-actions { display: flex; align-items: center; justify-content: center; gap: 9px; flex-wrap: wrap; }
-.daily-startup-footnote { margin: 18px 0 0; color: var(--muted); font-size: 10.5px; line-height: 1.45; }
-.daily-startup-auth { width: min(390px, 100%); margin-top: 4px; text-align: left; }
-.daily-startup-auth h2 { margin: 0 0 5px; font-size: 19px; text-align: center; }
-.daily-startup-auth > p { margin: 0 0 16px; color: var(--muted); font-size: 12px; line-height: 1.5; text-align: center; }
+.daily-startup-dialog { position: fixed; inset: 0; width: auto; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; overflow: hidden; border: 0; border-radius: 0; background: var(--bg); color: var(--text); box-shadow: none; }
+html:has(.daily-startup-dialog[open]), body:has(.daily-startup-dialog[open]) { overflow: hidden; }
+.daily-startup-dialog::backdrop { background: color-mix(in srgb, var(--text) 28%, transparent); }
+.daily-startup-dialog[open] { animation: daily-startup-enter .26s var(--ease) both; }
+.daily-startup-card { position: relative; display: grid; width: 100%; min-height: 100dvh; place-items: center; padding: 54px 24px 48px; overflow: hidden; text-align: center; background: var(--bg); }
+.daily-startup-content { width: min(540px, 100%); display: flex; flex-direction: column; align-items: center; transform: translateY(-2vh); }
+.daily-startup-battery { position: absolute; top: 24px; right: 28px; color: var(--text); font-size: clamp(17px, 2.4vw, 28px); font-weight: 700; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+.daily-startup-battery[hidden] { display: none; }
+.daily-startup-date { margin: 0 0 2px; color: var(--text); font-size: clamp(18px, 2.8vw, 27px); font-weight: 600; }
+.daily-startup-clock { display: block; margin: 0; color: var(--text); font-size: clamp(78px, 14vw, 144px); font-weight: 700; letter-spacing: -.075em; line-height: .98; font-variant-numeric: tabular-nums; }
+.daily-startup-username, #dailyStartupLoginUsername { display: block; width: min(100%, 480px); min-height: 47px; margin: 10px 0 0; border: 0; border-radius: 8px; padding: 2px 10px; outline: 0; background: transparent; color: var(--text); font: 700 clamp(23px, 3.6vw, 36px) var(--main-font); text-align: center; }
+.daily-startup-username:focus-visible, #dailyStartupLoginUsername:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 3px; }
+.daily-startup-copy { margin: 0; }
+.daily-startup-auth { width: min(430px, 100%); margin-top: 0; text-align: center; }
+.daily-startup-auth h2 { margin: 0 0 6px; color: var(--text); font-size: 21px; text-align: center; }
+.daily-startup-auth > p { margin: 0 auto 16px; color: var(--muted); font-size: 12px; line-height: 1.5; text-align: center; }
 .daily-startup-auth-form { display: grid; gap: 10px; }
 .daily-startup-auth-form label { margin: 0; color: var(--text); font-size: 11px; text-align: left; }
-.daily-startup-auth-form input { display: block; width: 100%; min-height: 44px; margin-top: 5px; padding: 9px 11px; border: 1.5px solid var(--border-strong); border-radius: 8px; background: var(--input-bg); color: var(--text); }
+.daily-startup-auth-form input { display: block; width: 100%; min-height: 44px; margin-top: 5px; padding: 9px 11px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--input-bg); color: var(--text); }
 .daily-startup-auth-form input:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
-.daily-startup-auth-form .btn { width: 100%; min-height: 44px; margin-top: 4px; }
-.daily-startup-auth-error { min-height: 1.4em; margin: 1px 0 0 !important; color: var(--danger) !important; font-size: 11px !important; text-align: center !important; }
-.daily-startup-auth-links { display: flex; justify-content: center; gap: 12px; margin-top: 11px; }
-.daily-startup-auth-links button { border: 0; padding: 4px 6px; background: none; color: var(--muted); font: 11px var(--main-font); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.daily-startup-auth-links button:hover { color: var(--text); }
+.daily-startup-password-row { display: flex; width: min(430px, 100%); min-height: 72px; align-items: center; margin-top: clamp(72px, 13vh, 120px); border-radius: 999px; padding: 0 10px 0 25px; background: var(--text); color: var(--bg); transition: box-shadow .18s ease, transform .18s ease; }
+.daily-startup-password-row:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 32%, transparent); }
+.daily-startup-password-row input { flex: 1; width: 0; min-width: 0; min-height: 68px; margin: 0; border: 0; border-radius: 999px; padding: 0 8px; outline: none; background: transparent; color: var(--bg); font: 400 clamp(23px, 4vw, 39px) var(--main-font); text-align: center; }
+.daily-startup-password-row input::placeholder { color: var(--bg); opacity: .92; }
+.daily-startup-password-row input:focus-visible { box-shadow: none; outline: 0; }
+.daily-startup-password-row button { display: grid; width: 46px; height: 46px; flex: none; place-items: center; border: 1px solid color-mix(in srgb, var(--bg) 30%, transparent); border-radius: 50%; background: transparent; color: var(--bg); font-size: 24px; line-height: 1; cursor: pointer; transition: background .16s ease, transform .16s ease; }
+.daily-startup-password-row button:hover { background: color-mix(in srgb, var(--bg) 16%, transparent); transform: translateX(2px); }
+.daily-startup-password-row button:disabled { opacity: .5; cursor: wait; transform: none; }
+.daily-startup-auth-form .btn { width: 100%; min-height: 46px; margin-top: 4px; border: 0; border-radius: 999px; background: var(--text); color: var(--bg); }
+.daily-startup-auth-error { min-height: 1.4em; margin: 9px 0 0 !important; color: var(--danger) !important; font-size: 12px !important; text-align: center !important; }
+.daily-startup-auth-links { display: flex; justify-content: center; gap: 12px; margin-top: 10px; }
+.daily-startup-auth-links button { border: 0; padding: 4px 6px; background: none; color: var(--text); font: 700 15px var(--main-font); text-decoration: none; cursor: pointer; }
+.daily-startup-auth-links button:hover { text-decoration: underline; }
+.daily-startup-setup-action { position: absolute; top: 18px; left: 24px; z-index: 4; }
+#dailyStartupDisable { border: 0; padding: 4px 0; background: none; color: var(--muted); font: 600 12px var(--main-font); cursor: pointer; }
+#dailyStartupDisable:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.daily-startup-footnote { position: absolute; right: 24px; bottom: 17px; left: 24px; margin: 0; color: var(--muted); font-size: 10.5px; line-height: 1.45; }
 .daily-startup-dialog[hidden] { display: none !important; }
-html.glass-mode .daily-startup-dialog { background: var(--glass-panel); -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.5); backdrop-filter: blur(var(--glass-blur)) saturate(1.5); }
-html.glass-mode .daily-startup-card { background: radial-gradient(ellipse at 50% 12%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 48%), var(--glass-panel); }
-@keyframes daily-startup-enter { from { opacity: 0; transform: translateY(9px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+html.glass-mode .daily-startup-dialog, html.glass-mode .daily-startup-card { background: var(--bg); }
+@keyframes daily-startup-enter { from { opacity: 0; } to { opacity: 1; } }
+@media (max-width: 560px) {
+  .daily-startup-card { padding: 50px 18px 54px; }
+  .daily-startup-battery { top: 18px; right: 20px; }
+  .daily-startup-clock { font-size: clamp(70px, 19vw, 110px); }
+  .daily-startup-password-row { min-height: 62px; }
+  .daily-startup-password-row input { min-height: 58px; }
+}
+@media (max-height: 560px) {
+  .daily-startup-dialog { overflow-y: auto; }
+  .daily-startup-content { transform: none; padding: 24px 0; }
+  .daily-startup-password-row { margin-top: 36px; }
+  .daily-startup-footnote { position: static; margin-top: 25px; }
+}
 @media (prefers-reduced-motion: reduce) { .daily-startup-dialog[open] { animation: none; } }
 .screen-sleep-password-form { display: flex; flex-direction: column; gap: 8px; }
 .screen-sleep-password-form input { width: 100%; }
@@ -2005,12 +2020,14 @@ website.com</pre>
 </dialog>
 <dialog class="daily-startup-dialog" id="dailyStartupDialog" aria-labelledby="dailyStartupTitle" aria-describedby="dailyStartupCopy">
 <div class="daily-startup-card">
-<div class="daily-startup-topline"><span class="logo-mark" aria-hidden="true"></span><span>Study Desk · Daily start</span></div>
-<div class="daily-startup-mark" aria-hidden="true"><span class="logo-mark"></span></div>
-<p class="daily-startup-kicker" id="dailyStartupGreeting">Good morning</p>
-<h1 id="dailyStartupTitle">Your study desk is ready.</h1>
+<div class="daily-startup-setup-action"><button id="dailyStartupDisable" type="button">Turn off startup screen</button></div>
+<div class="daily-startup-battery" id="dailyStartupBattery" hidden aria-label="Battery percentage"></div>
+<div class="daily-startup-content">
+<p class="sr-only" id="dailyStartupGreeting">Good morning</p>
+<h1 class="sr-only" id="dailyStartupTitle">Study Desk local sign-in</h1>
 <p class="daily-startup-date" id="dailyStartupDate"></p>
-<p class="daily-startup-copy" id="dailyStartupCopy">Your workspace is ready for a fresh study session.</p>
+<time class="daily-startup-clock" id="dailyStartupClock" aria-label="Current time">--:--</time>
+<p class="sr-only daily-startup-copy" id="dailyStartupCopy">Enter your local sign-in to unlock Study Desk.</p>
 <section class="daily-startup-auth hidden" id="dailyStartupSetupPanel" aria-labelledby="dailyStartupSetupTitle">
 <h2 id="dailyStartupSetupTitle">Create your local sign-in</h2>
 <p>Set a username and password for this browser. It is separate from your Study Desk account.</p>
@@ -2021,19 +2038,23 @@ website.com</pre>
 <button class="btn primary" id="dailyStartupSetupSubmit" type="submit">Save sign-in and continue</button>
 <p class="daily-startup-auth-error" id="dailyStartupSetupError" role="status" aria-live="polite"></p>
 </form>
-<div class="daily-startup-auth-links"><button id="dailyStartupDisable" type="button">Turn off daily startup</button></div>
 </section>
 <section class="daily-startup-auth hidden" id="dailyStartupLoginPanel" aria-labelledby="dailyStartupLoginTitle">
-<h2 id="dailyStartupLoginTitle">Sign in to your desk</h2>
-<p>Enter the local username and password saved in this browser.</p>
+<h2 class="sr-only" id="dailyStartupLoginTitle">Sign in to your desk</h2>
+<p class="sr-only">Enter the local username and password saved in this browser.</p>
 <form class="daily-startup-auth-form" id="dailyStartupLoginForm">
-<label for="dailyStartupLoginUsername">Username<input id="dailyStartupLoginUsername" type="text" maxlength="40" autocomplete="username" required></label>
-<label for="dailyStartupLoginPassword">Password<input id="dailyStartupLoginPassword" type="password" maxlength="64" autocomplete="current-password" placeholder="Enter your password" required></label>
-<button class="btn primary" id="dailyStartupLoginSubmit" type="submit">Unlock Study Desk</button>
+<label class="sr-only" for="dailyStartupLoginUsername">Local account name</label>
+<input class="daily-startup-username" id="dailyStartupLoginUsername" type="text" maxlength="40" autocomplete="username" required aria-label="Local account name">
+<div class="daily-startup-password-row">
+<label class="sr-only" for="dailyStartupLoginPassword">Password</label>
+<input id="dailyStartupLoginPassword" type="password" maxlength="64" autocomplete="current-password" placeholder="Password" required>
+<button id="dailyStartupLoginSubmit" type="submit" aria-label="Unlock Study Desk" title="Unlock Study Desk">→</button>
+</div>
 <p class="daily-startup-auth-error" id="dailyStartupLoginError" role="status" aria-live="polite"></p>
 </form>
 <div class="daily-startup-auth-links"><button id="dailyStartupForgotPassword" type="button">Forgot password?</button></div>
 </section>
+</div>
 <p class="daily-startup-footnote">This local privacy lock is not your Study Desk account and is not synced to other devices.</p>
 </div>
 </dialog>
@@ -3120,23 +3141,31 @@ website.com</pre>
         function updateBatteryDisplay() {
           if (battery.charging !== false || typeof battery.level !== 'number' || !Number.isFinite(battery.level)) {
             el('batteryDisplay').hidden = true;
+            el('dailyStartupBattery').hidden = true;
             return;
           }
           var percent = Math.round(battery.level * 100);
           var display = el('batteryDisplay');
+          var startupDisplay = el('dailyStartupBattery');
           display.textContent = percent + '%';
           display.title = 'Battery: ' + percent + '%';
           display.setAttribute('aria-label', 'Battery level: ' + percent + '% remaining');
           display.hidden = false;
+          startupDisplay.textContent = percent + '%';
+          startupDisplay.title = 'Battery: ' + percent + '%';
+          startupDisplay.setAttribute('aria-label', 'Battery level: ' + percent + '% remaining');
+          startupDisplay.hidden = false;
         }
         updateBatteryDisplay();
         battery.addEventListener('chargingchange', updateBatteryDisplay);
         battery.addEventListener('levelchange', updateBatteryDisplay);
       }).catch(function () {
         el('batteryDisplay').hidden = true;
+        el('dailyStartupBattery').hidden = true;
       });
     } catch (e) {
       el('batteryDisplay').hidden = true;
+      el('dailyStartupBattery').hidden = true;
     }
   }
 
@@ -9899,6 +9928,7 @@ website.com</pre>
   var enabled = true;
   var everyVisit = false;
   var startupTimer = 0;
+  var startupClockTimer = 0;
   var started = false;
   if (!toggle || !dialog || !setupForm || !loginForm || !settingsForm) return;
 
@@ -10072,6 +10102,17 @@ website.com</pre>
         timeZone: 'America/Chicago', weekday: 'long', month: 'long', day: 'numeric'
       }).format(now);
   }
+  function updateStartupClock() {
+    var now = new Date();
+    var clock = document.getElementById('dailyStartupClock');
+    if (!clock) return;
+    var formatted = new Intl.DateTimeFormat(undefined, {
+      timeZone: 'America/Chicago', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+    }).format(now);
+    clock.textContent = formatted;
+    clock.dateTime = now.toISOString();
+    clock.setAttribute('aria-label', 'Current time ' + formatted);
+  }
   function tryShowStartup() {
     startupTimer = 0;
     if (!enabled || started || isLocalOnlyCopy() || document.hidden) return;
@@ -10094,6 +10135,9 @@ website.com</pre>
     showCredentialMode(record);
     try {
       dialog.showModal();
+      updateStartupClock();
+      if (startupClockTimer) window.clearInterval(startupClockTimer);
+      startupClockTimer = window.setInterval(updateStartupClock, 1000);
       window.setTimeout(function () {
         if (!dialog.open) return;
         var target = record
@@ -10115,6 +10159,12 @@ website.com</pre>
   });
   dialog.addEventListener('cancel', function (event) {
     event.preventDefault();
+  });
+  dialog.addEventListener('close', function () {
+    if (startupClockTimer) {
+      window.clearInterval(startupClockTimer);
+      startupClockTimer = 0;
+    }
   });
   dialog.addEventListener('keydown', function (event) {
     if (event.key === 'Escape') {

@@ -1,0 +1,282 @@
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700&display=swap");
+
+.startup-preview {
+  --startup-bg: #fff;
+  --startup-panel: #f4f4f4;
+  --startup-text: #111;
+  --startup-muted: #686868;
+  --startup-line: #d4d4d4;
+  font-family: "Bricolage Grotesque", system-ui, sans-serif;
+  color: var(--startup-text);
+}
+
+.startup-current,
+.startup-minimal {
+  min-height: 100vh;
+  width: 100%;
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--startup-bg);
+}
+
+.startup-current {
+  background: #f1f1f1;
+}
+
+.startup-current-card {
+  width: min(520px, calc(100% - 40px));
+  border: 1px solid #dedede;
+  border-radius: 22px;
+  padding: 42px 44px 30px;
+  background: #fff;
+  text-align: center;
+  box-shadow: 0 16px 48px #00000012;
+}
+
+.startup-current-top {
+  position: absolute;
+  left: 22px;
+  top: 18px;
+  color: #6b6b6b;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+}
+
+.startup-current-mark {
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 22px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #d4d4d4;
+  border-radius: 22px;
+  background: #fafafa;
+  transform: rotate(-5deg);
+}
+
+.startup-current-mark span {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px 6px 6px 1px;
+  background: #333;
+}
+
+.startup-current-kicker {
+  margin: 0 0 8px;
+  color: #555;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+.startup-current h1 {
+  margin: 0;
+  font-size: clamp(24px, 3vw, 34px);
+  letter-spacing: -.04em;
+}
+
+.startup-current-date {
+  margin: 10px 0 7px;
+  color: #686868;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.startup-current-copy {
+  margin: 0 auto 24px;
+  max-width: 340px;
+  color: #686868;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.startup-current-form {
+  display: grid;
+  gap: 12px;
+  text-align: left;
+}
+
+.startup-current-form label {
+  display: grid;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.startup-current-form input {
+  min-height: 42px;
+  padding: 8px 11px;
+  border: 1px solid #c8c8c8;
+  border-radius: 8px;
+  color: #111;
+  background: #fff;
+  font: inherit;
+}
+
+.startup-current-button {
+  min-height: 43px;
+  border: 0;
+  border-radius: 9px;
+  background: #303030;
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.startup-current-forgot {
+  margin: 15px 0 0;
+  color: #555;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.startup-current-note {
+  margin: 22px 0 0;
+  color: #777;
+  font-size: 10px;
+}
+
+.startup-minimal {
+  padding: 56px 24px 36px;
+}
+
+.startup-minimal-battery {
+  position: absolute;
+  top: 24px;
+  right: 28px;
+  font-size: clamp(16px, 2.3vw, 28px);
+  font-weight: 700;
+  letter-spacing: -.03em;
+}
+
+.startup-minimal-content {
+  width: min(540px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  transform: translateY(-2vh);
+}
+
+.startup-minimal-date {
+  margin: 0 0 2px;
+  font-size: clamp(18px, 2.6vw, 27px);
+  font-weight: 600;
+}
+
+.startup-minimal-time {
+  margin: 0;
+  font-size: clamp(84px, 13vw, 140px);
+  font-weight: 700;
+  letter-spacing: -.075em;
+  line-height: .98;
+  font-variant-numeric: tabular-nums;
+}
+
+.startup-minimal-username {
+  width: min(100%, 460px);
+  margin: 10px 0 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: clamp(23px, 3.4vw, 34px);
+  font-weight: 700;
+  text-align: center;
+}
+
+.startup-minimal-form-row {
+  width: min(430px, 100%);
+  min-height: 72px;
+  margin-top: clamp(72px, 13vh, 120px);
+  display: flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0 10px 0 22px;
+  background: #050505;
+  color: #fff;
+}
+
+.startup-minimal-password {
+  flex: 1;
+  min-width: 0;
+  width: min(430px, 100%);
+  min-height: 68px;
+  border: 0;
+  border-radius: 999px;
+  padding: 0 10px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: clamp(24px, 4vw, 38px);
+  text-align: center;
+}
+
+.startup-minimal-password::placeholder {
+  color: #f5f5f5;
+  opacity: 1;
+}
+
+.startup-minimal-submit {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  flex: none;
+  place-items: center;
+  border: 1px solid #ffffff55;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.startup-minimal-forgot {
+  margin: 14px 0 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.startup-minimal-footer {
+  position: absolute;
+  bottom: 18px;
+  color: #777;
+  font-size: 11px;
+}
+
+@media (max-width: 560px) {
+  .startup-current-card {
+    padding: 32px 22px 24px;
+  }
+
+  .startup-minimal-battery {
+    top: 18px;
+    right: 20px;
+  }
+
+  .startup-minimal-time {
+    font-size: clamp(76px, 20vw, 112px);
+  }
+
+  .startup-minimal-password {
+    min-height: 62px;
+  }
+
+  .startup-minimal-form-row {
+    min-height: 62px;
+  }
+}

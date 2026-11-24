@@ -8,5 +8,7 @@ export const modules: ModuleMap = {
   "./components/mockups/manage-account-refresh/Current.tsx": () => import("../components/mockups/manage-account-refresh/Current.tsx"),
   "./components/mockups/manage-account-refresh/Refined.tsx": () => import("../components/mockups/manage-account-refresh/Refined.tsx"),
   "./components/mockups/sleep-screen-refresh/Current.tsx": () => import("../components/mockups/sleep-screen-refresh/Current.tsx"),
-  "./components/mockups/sleep-screen-refresh/Refined.tsx": () => import("../components/mockups/sleep-screen-refresh/Refined.tsx")
+  "./components/mockups/sleep-screen-refresh/Refined.tsx": () => import("../components/mockups/sleep-screen-refresh/Refined.tsx"),
+  "./components/mockups/startup-screen-refresh/Current.tsx": () => import("../components/mockups/startup-screen-refresh/Current.tsx"),
+  "./components/mockups/startup-screen-refresh/Minimal.tsx": () => import("../components/mockups/startup-screen-refresh/Minimal.tsx")
 };
