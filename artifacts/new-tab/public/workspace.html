@@ -205,6 +205,19 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 .timer.done { animation: pulse 0.8s ease-in-out 4; }
 .timer.done .ring-fg { stroke: #2f8f5b; }
 .timer-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; border: 1.5px solid var(--accent); background: var(--accent-soft); color: var(--accent); font-family: var(--mono); font-size: 12px; font-weight: 700; cursor: pointer; animation: pop .3s var(--ease); }
+.music-picker-heading { margin-bottom: 7px; }
+.music-picker-heading > strong { flex: 1; color: var(--text); font-size: 12px; }
+.music-file-picker { position: relative; display: grid; grid-template-columns: 38px minmax(0, 1fr) 30px; align-items: center; gap: 10px; min-height: 64px; margin: 0; padding: 9px 10px; border: 1.5px dashed var(--border-strong); border-radius: 11px; background: color-mix(in srgb, var(--panel) 42%, var(--bg)); color: var(--text); cursor: pointer; transition: border-color .16s ease, background .16s ease, transform .16s ease, box-shadow .16s ease; }
+.music-file-picker:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent-soft) 48%, var(--input-bg)); transform: translateY(-1px); }
+.music-file-picker:active { transform: translateY(0); }
+.music-file-picker:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.music-file-picker-icon { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 10px; background: var(--accent-soft); color: var(--accent-ink); }
+.music-file-picker-icon .ic { width: 17px; height: 17px; }
+.music-file-picker-copy { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+.music-file-picker-copy strong { overflow: hidden; font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.music-file-picker-copy span { color: var(--muted); font-size: 10px; line-height: 1.35; }
+.music-file-picker-action { display: grid; width: 28px; height: 28px; place-items: center; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--accent); }
+.music-file-picker-action .ic { width: 14px; height: 14px; }
 .music-track-list { display: grid; gap: 5px; max-height: 140px; overflow-y: auto; }
 .music-track-item { justify-content: flex-start; min-width: 0; overflow: hidden; text-align: left; text-overflow: ellipsis; }
 .music-track-item[aria-current="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
@@ -1042,14 +1055,17 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
 <details class="sidebar-group" id="grp-music">
 <summary><i data-ic="music"></i>Music player</summary>
 <div class="sidebar-group-content">
-<div class="control-help">
-<label for="musicFileInput" style="flex:1;margin:0">Choose audio files</label>
+<div class="control-help music-picker-heading">
+<strong>Your music</strong>
 <button type="button" class="help-trigger" data-help="musicPlayerHelp" aria-label="About the music player" aria-describedby="musicPlayerHelp" aria-expanded="false">?</button>
 </div>
 <p id="musicPlayerHelp" class="sr-only">Select one or more local MP3 or OGG files to build a temporary playback queue. Tracks play in this browser and are not uploaded or saved to your account. Choose them again after reloading the page.</p>
-<div>
-<input id="musicFileInput" type="file" accept=".mp3,.ogg,audio/mpeg,audio/ogg" multiple>
-</div>
+<label class="music-file-picker">
+<input class="sr-only" id="musicFileInput" type="file" accept=".mp3,.ogg,audio/mpeg,audio/ogg" multiple>
+<span class="music-file-picker-icon" aria-hidden="true"><i data-ic="music"></i></span>
+<span class="music-file-picker-copy"><strong>Choose audio files</strong><span>MP3 or OGG · stays on this device</span></span>
+<span class="music-file-picker-action" aria-hidden="true"><i data-ic="upload"></i></span>
+</label>
 <div id="musicNowPlaying" class="small muted" role="status" aria-live="polite">No tracks selected.</div>
 <audio id="musicAudio" class="music-audio" controls preload="metadata" hidden aria-label="Local music player"></audio>
 <div class="flex nowrap">
