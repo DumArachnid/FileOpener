@@ -422,10 +422,10 @@ html.glass-mode .account-dialog, html.glass-mode .admin-dialog, html.glass-mode 
 .session-restore-toggle { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--text); font-size: 12px; }
 .session-restore-toggle input { width: auto; margin: 0; accent-color: var(--accent); }
 .session-restore-settings p { margin: 0; line-height: 1.45; }
-.daily-startup-dialog { width: min(620px, calc(100% - 28px)); max-width: 620px; max-height: min(760px, calc(100% - 28px)); margin: auto; padding: 0; overflow: auto; border: 1.5px solid var(--border-strong); border-radius: 22px; background: var(--panel); color: var(--text); box-shadow: 0 28px 100px color-mix(in srgb, var(--text) 25%, transparent); }
+.daily-startup-dialog { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; overflow: auto; border: 0; border-radius: 0; background: var(--panel); color: var(--text); box-shadow: none; }
 .daily-startup-dialog::backdrop { background: color-mix(in srgb, var(--text) 42%, transparent); backdrop-filter: blur(9px) saturate(.85); }
 .daily-startup-dialog[open] { animation: daily-startup-enter .32s var(--ease) both; }
-.daily-startup-card { position: relative; display: flex; min-height: 420px; flex-direction: column; align-items: center; justify-content: center; padding: clamp(28px, 6vw, 54px); overflow: hidden; text-align: center; background: radial-gradient(ellipse at 50% 12%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 48%), var(--panel); }
+.daily-startup-card { position: relative; display: flex; width: 100%; min-height: 100dvh; flex-direction: column; align-items: center; justify-content: center; padding: clamp(72px, 10vh, 110px) clamp(20px, 6vw, 88px) clamp(28px, 7vh, 60px); overflow: hidden; text-align: center; background: radial-gradient(ellipse at 50% 12%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 48%), var(--panel); }
 .daily-startup-card::before, .daily-startup-card::after { position: absolute; z-index: 0; width: 240px; height: 240px; border: 1px solid color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 50%; content: ""; pointer-events: none; }
 .daily-startup-card::before { top: -172px; left: -120px; }
 .daily-startup-card::after { right: -130px; bottom: -184px; width: 300px; height: 300px; }
@@ -444,6 +444,19 @@ html.glass-mode .account-dialog, html.glass-mode .admin-dialog, html.glass-mode 
 .daily-startup-copy { max-width: 405px; margin: 10px 0 25px; color: var(--muted); font-size: 13px; line-height: 1.55; }
 .daily-startup-actions { display: flex; align-items: center; justify-content: center; gap: 9px; flex-wrap: wrap; }
 .daily-startup-footnote { margin: 18px 0 0; color: var(--muted); font-size: 10.5px; line-height: 1.45; }
+.daily-startup-auth { width: min(390px, 100%); margin-top: 4px; text-align: left; }
+.daily-startup-auth h2 { margin: 0 0 5px; font-size: 19px; text-align: center; }
+.daily-startup-auth > p { margin: 0 0 16px; color: var(--muted); font-size: 12px; line-height: 1.5; text-align: center; }
+.daily-startup-auth-form { display: grid; gap: 10px; }
+.daily-startup-auth-form label { margin: 0; color: var(--text); font-size: 11px; text-align: left; }
+.daily-startup-auth-form input { display: block; width: 100%; min-height: 44px; margin-top: 5px; padding: 9px 11px; border: 1.5px solid var(--border-strong); border-radius: 8px; background: var(--input-bg); color: var(--text); }
+.daily-startup-auth-form input:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.daily-startup-auth-form .btn { width: 100%; min-height: 44px; margin-top: 4px; }
+.daily-startup-auth-error { min-height: 1.4em; margin: 1px 0 0 !important; color: var(--danger) !important; font-size: 11px !important; text-align: center !important; }
+.daily-startup-auth-links { display: flex; justify-content: center; gap: 12px; margin-top: 11px; }
+.daily-startup-auth-links button { border: 0; padding: 4px 6px; background: none; color: var(--muted); font: 11px var(--main-font); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.daily-startup-auth-links button:hover { color: var(--text); }
+.daily-startup-dialog[hidden] { display: none !important; }
 html.glass-mode .daily-startup-dialog { background: var(--glass-panel); -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.5); backdrop-filter: blur(var(--glass-blur)) saturate(1.5); }
 html.glass-mode .daily-startup-card { background: radial-gradient(ellipse at 50% 12%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 48%), var(--glass-panel); }
 @keyframes daily-startup-enter { from { opacity: 0; transform: translateY(9px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
@@ -1408,6 +1421,22 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
 <label class="session-restore-toggle" for="dailyStartupEnabled"><input id="dailyStartupEnabled" type="checkbox" checked><span>Show startup screen once a day</span></label>
 <p class="small muted" id="dailyStartupSettingStatus">The welcome screen is enabled. This preference can be included with manual account sync.</p>
 </section>
+<section class="session-restore-settings" aria-labelledby="dailyStartupCredentialsTitle">
+<div class="control-help">
+<strong class="small" id="dailyStartupCredentialsTitle">Local startup sign-in</strong>
+<button type="button" class="help-trigger" data-help="dailyStartupCredentialsHelp" aria-label="About the local startup sign-in" aria-describedby="dailyStartupCredentialsHelp" aria-expanded="false">?</button>
+</div>
+<p id="dailyStartupCredentialsHelp" class="sr-only">This username and password are only for this browser and are not your Study Desk account. The password is stored as a salted hash. This is a privacy gate, not secure account authentication, and clearing browser data can remove it.</p>
+<p class="small muted tight">Create a separate local username and password for the daily screen. They are not synced to other devices.</p>
+<form class="daily-startup-auth-form" id="dailyStartupCredentialsForm">
+<label for="dailyStartupSettingsUsername">Username<input id="dailyStartupSettingsUsername" type="text" minlength="2" maxlength="40" autocomplete="username" placeholder="Choose a local username" required></label>
+<label for="dailyStartupSettingsPassword">Password<input id="dailyStartupSettingsPassword" type="password" minlength="6" maxlength="64" autocomplete="new-password" placeholder="At least 6 characters"></label>
+<label for="dailyStartupSettingsConfirm">Confirm password<input id="dailyStartupSettingsConfirm" type="password" minlength="6" maxlength="64" autocomplete="new-password" placeholder="Repeat the new password"></label>
+<button class="btn sm primary" id="saveDailyStartupCredentialsBtn" type="submit">Set local sign-in</button>
+</form>
+<button class="btn sm danger-ghost hidden" id="removeDailyStartupCredentialsBtn" type="button">Remove local sign-in</button>
+<p class="small muted tight" id="dailyStartupCredentialsStatus" role="status" aria-live="polite">No local sign-in is set. The daily screen will ask you to create one.</p>
+</section>
 <section class="session-restore-settings" aria-labelledby="offlineStudyLinksTitle">
 <div class="control-help">
 <strong class="small" id="offlineStudyLinksTitle">Offline study links</strong>
@@ -1975,17 +2004,35 @@ website.com</pre>
 <dialog class="daily-startup-dialog" id="dailyStartupDialog" aria-labelledby="dailyStartupTitle" aria-describedby="dailyStartupCopy">
 <div class="daily-startup-card">
 <div class="daily-startup-topline"><span class="logo-mark" aria-hidden="true"></span><span>Study Desk · Daily start</span></div>
-<button class="icon-btn daily-startup-close" id="dailyStartupClose" type="button" aria-label="Continue to Study Desk"><i data-ic="x"></i></button>
 <div class="daily-startup-mark" aria-hidden="true"><span class="logo-mark"></span></div>
 <p class="daily-startup-kicker" id="dailyStartupGreeting">Good morning</p>
 <h1 id="dailyStartupTitle">Your study desk is ready.</h1>
 <p class="daily-startup-date" id="dailyStartupDate"></p>
-<p class="daily-startup-copy" id="dailyStartupCopy">Your workspace is ready when you are.</p>
-<div class="daily-startup-actions">
-<button class="btn primary" id="dailyStartupContinue" type="button">Continue to Study Desk</button>
-<button class="btn" id="dailyStartupDisable" type="button">Turn off daily screen</button>
-</div>
-<p class="daily-startup-footnote">This screen appears once a day on this browser. Change it anytime in Settings.</p>
+<p class="daily-startup-copy" id="dailyStartupCopy">Your workspace is ready for a fresh study session.</p>
+<section class="daily-startup-auth hidden" id="dailyStartupSetupPanel" aria-labelledby="dailyStartupSetupTitle">
+<h2 id="dailyStartupSetupTitle">Create your local sign-in</h2>
+<p>Set a username and password for this browser. It is separate from your Study Desk account.</p>
+<form class="daily-startup-auth-form" id="dailyStartupSetupForm">
+<label for="dailyStartupSetupUsername">Username<input id="dailyStartupSetupUsername" type="text" minlength="2" maxlength="40" autocomplete="username" placeholder="Choose a local username" required></label>
+<label for="dailyStartupSetupPassword">Password<input id="dailyStartupSetupPassword" type="password" minlength="6" maxlength="64" autocomplete="new-password" placeholder="At least 6 characters" required></label>
+<label for="dailyStartupSetupConfirm">Confirm password<input id="dailyStartupSetupConfirm" type="password" minlength="6" maxlength="64" autocomplete="new-password" placeholder="Repeat your password" required></label>
+<button class="btn primary" id="dailyStartupSetupSubmit" type="submit">Save sign-in and continue</button>
+<p class="daily-startup-auth-error" id="dailyStartupSetupError" role="status" aria-live="polite"></p>
+</form>
+<div class="daily-startup-auth-links"><button id="dailyStartupDisable" type="button">Turn off daily startup</button></div>
+</section>
+<section class="daily-startup-auth hidden" id="dailyStartupLoginPanel" aria-labelledby="dailyStartupLoginTitle">
+<h2 id="dailyStartupLoginTitle">Sign in to your desk</h2>
+<p>Enter the local username and password saved in this browser.</p>
+<form class="daily-startup-auth-form" id="dailyStartupLoginForm">
+<label for="dailyStartupLoginUsername">Username<input id="dailyStartupLoginUsername" type="text" maxlength="40" autocomplete="username" required></label>
+<label for="dailyStartupLoginPassword">Password<input id="dailyStartupLoginPassword" type="password" maxlength="64" autocomplete="current-password" placeholder="Enter your password" required></label>
+<button class="btn primary" id="dailyStartupLoginSubmit" type="submit">Unlock Study Desk</button>
+<p class="daily-startup-auth-error" id="dailyStartupLoginError" role="status" aria-live="polite"></p>
+</form>
+<div class="daily-startup-auth-links"><button id="dailyStartupForgotPassword" type="button">Forgot password?</button></div>
+</section>
+<p class="daily-startup-footnote">This local privacy lock is not your Study Desk account and is not synced to other devices.</p>
 </div>
 </dialog>
 <dialog id="compatibilityNotice" aria-labelledby="compatibilityTitle" style="max-width:540px;width:calc(100% - 32px);max-height:85vh;overflow:auto;padding:28px;border:2px solid var(--border-strong);border-radius:16px;background:var(--panel);color:var(--text);box-shadow:6px 6px 0 var(--ink-shadow)">
@@ -3909,7 +3956,7 @@ website.com</pre>
   // ---------- Config export / import / reset (only this app's disguise_ keys) ----------
   function exportConfig() {
     const data = {};
-    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('disguise_') && k !== 'disguise_screen_sleep_password' && k !== 'disguise_screen_sleep_locked') data[k] = localStorage.getItem(k); }
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('disguise_') && k !== 'disguise_screen_sleep_password' && k !== 'disguise_screen_sleep_locked' && k !== 'disguise_daily_startup_credential') data[k] = localStorage.getItem(k); }
     const u = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     const a = document.createElement('a'); a.href = u; a.download = 'disguise_config.json'; a.click();
     setTimeout(() => URL.revokeObjectURL(u), 2000);
@@ -3927,7 +3974,7 @@ website.com</pre>
         if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('shape');
         let n = 0;
         Object.keys(data).forEach(k => {
-          if (!k.startsWith('disguise_') || k === 'disguise_theme' || k === 'disguise_screen_sleep_password' || k === 'disguise_screen_sleep_locked') return;
+          if (!k.startsWith('disguise_') || k === 'disguise_theme' || k === 'disguise_screen_sleep_password' || k === 'disguise_screen_sleep_locked' || k === 'disguise_daily_startup_credential') return;
           let v = data[k];
           if (v == null || typeof v === 'object') return;
           v = String(v);
@@ -9826,17 +9873,29 @@ website.com</pre>
   'use strict';
   var NT = window.NT;
   var enabledKey = 'disguise_daily_startup_enabled';
-  var seenDayKey = 'study_desk_daily_startup_last_shown';
+  var credentialKey = 'disguise_daily_startup_credential';
+  var seenDayKey = 'study_desk_daily_startup_last_shown_v2';
+  var unlockedDayKey = 'study_desk_daily_startup_unlocked_day';
   var toggle = document.getElementById('dailyStartupEnabled');
   var status = document.getElementById('dailyStartupSettingStatus');
   var dialog = document.getElementById('dailyStartupDialog');
-  var closeButton = document.getElementById('dailyStartupClose');
-  var continueButton = document.getElementById('dailyStartupContinue');
   var disableButton = document.getElementById('dailyStartupDisable');
+  var setupPanel = document.getElementById('dailyStartupSetupPanel');
+  var loginPanel = document.getElementById('dailyStartupLoginPanel');
+  var setupForm = document.getElementById('dailyStartupSetupForm');
+  var loginForm = document.getElementById('dailyStartupLoginForm');
+  var settingsForm = document.getElementById('dailyStartupCredentialsForm');
+  var settingsUsername = document.getElementById('dailyStartupSettingsUsername');
+  var settingsPassword = document.getElementById('dailyStartupSettingsPassword');
+  var settingsConfirm = document.getElementById('dailyStartupSettingsConfirm');
+  var settingsStatus = document.getElementById('dailyStartupCredentialsStatus');
+  var removeCredentialButton = document.getElementById('removeDailyStartupCredentialsBtn');
+  var encoder = new TextEncoder();
+  var cryptoIterations = 120000;
   var enabled = true;
   var startupTimer = 0;
   var started = false;
-  if (!toggle || !dialog) return;
+  if (!toggle || !dialog || !setupForm || !loginForm || !settingsForm) return;
 
   try {
     var storedPreference = localStorage.getItem(enabledKey);
@@ -9845,10 +9904,85 @@ website.com</pre>
   } catch (error) {}
   toggle.checked = enabled;
 
+  function localDayKey(date) {
+    var parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit'
+    }).formatToParts(date);
+    var values = {};
+    parts.forEach(function (part) { values[part.type] = part.value; });
+    return values.year + '-' + values.month + '-' + values.day;
+  }
+  function readCredential() {
+    try {
+      var record = JSON.parse(localStorage.getItem(credentialKey) || 'null');
+      if (!record || record.version !== 1 || typeof record.username !== 'string' ||
+          !record.username.trim() || record.username.length > 40 ||
+          !/^[a-f0-9]{32}$/i.test(record.salt) || !/^[a-f0-9]{64}$/i.test(record.hash)) return null;
+      return record;
+    } catch (error) { return null; }
+  }
+  function bytesToHex(bytes) {
+    return Array.prototype.map.call(bytes, function (byte) { return byte.toString(16).padStart(2, '0'); }).join('');
+  }
+  function hexToBytes(value) {
+    var bytes = new Uint8Array(value.length / 2);
+    for (var i = 0; i < bytes.length; i++) bytes[i] = parseInt(value.slice(i * 2, i * 2 + 2), 16);
+    return bytes;
+  }
+  async function derivePasswordHash(password, salt) {
+    if (!window.crypto || !window.crypto.subtle) {
+      throw new Error('Secure password storage is unavailable in this browser. Use a supported HTTPS browser.');
+    }
+    var key = await window.crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits']);
+    var bits = await window.crypto.subtle.deriveBits({
+      name: 'PBKDF2', salt: salt, iterations: cryptoIterations, hash: 'SHA-256'
+    }, key, 256);
+    return bytesToHex(new Uint8Array(bits));
+  }
+  function hashesMatch(left, right) {
+    if (typeof left !== 'string' || typeof right !== 'string' || left.length !== right.length) return false;
+    var difference = 0;
+    for (var i = 0; i < left.length; i++) difference |= left.charCodeAt(i) ^ right.charCodeAt(i);
+    return difference === 0;
+  }
+  async function saveCredential(username, password) {
+    var salt = new Uint8Array(16);
+    if (!window.crypto || !window.crypto.getRandomValues) {
+      throw new Error('Secure password storage is unavailable in this browser.');
+    }
+    window.crypto.getRandomValues(salt);
+    var record = {
+      version: 1,
+      username: username.trim().slice(0, 40),
+      salt: bytesToHex(salt),
+      hash: await derivePasswordHash(password, salt)
+    };
+    localStorage.setItem(unlockedDayKey, localDayKey(new Date()));
+    try { localStorage.setItem(credentialKey, JSON.stringify(record)); }
+    catch (error) {
+      try { localStorage.removeItem(unlockedDayKey); } catch (removeError) {}
+      throw error;
+    }
+    return record;
+  }
+  function updateCredentialSettings() {
+    var record = readCredential();
+    removeCredentialButton.classList.toggle('hidden', !record);
+    document.getElementById('saveDailyStartupCredentialsBtn').textContent =
+      record ? 'Update local sign-in' : 'Set local sign-in';
+    if (record) {
+      if (document.activeElement !== settingsUsername) settingsUsername.value = record.username;
+      settingsStatus.textContent = 'Local sign-in is set for “' + record.username + '” on this browser only.';
+    } else {
+      if (document.activeElement !== settingsUsername) settingsUsername.value = '';
+      settingsStatus.textContent = 'No local sign-in is set. The daily screen will ask you to create one.';
+    }
+  }
+
   function updateStatus() {
     if (status) {
       status.textContent = enabled
-        ? 'The welcome screen is enabled. This preference can be included with manual account sync.'
+        ? 'The welcome screen is enabled. This preference can be included with manual account sync; its local sign-in is not synced.'
         : 'The welcome screen is off. Turn it on here to see it once each day.';
     }
   }
@@ -9865,19 +9999,12 @@ website.com</pre>
   window.addEventListener('study-desk-cloud-sync', function (event) {
     var changed = event && event.detail && event.detail.keys;
     if (!Array.isArray(changed) || changed.indexOf(enabledKey) < 0) return;
-    var syncedValue = localStorage.getItem(enabledKey);
+    var syncedValue = null;
+    try { syncedValue = localStorage.getItem(enabledKey); } catch (error) {}
     writePreference(syncedValue !== 'false');
     if (!enabled && dialog.open) dialog.close('disabled');
   });
 
-  function localDayKey(date) {
-    var parts = new Intl.DateTimeFormat('en-US', {
-      timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit'
-    }).formatToParts(date);
-    var values = {};
-    parts.forEach(function (part) { values[part.type] = part.value; });
-    return values.year + '-' + values.month + '-' + values.day;
-  }
   function isLocalOnlyCopy() {
     return window.location.protocol === 'file:';
   }
@@ -9887,6 +10014,26 @@ website.com</pre>
     if (document.getElementById('extensionStoreView') && !document.getElementById('extensionStoreView').hidden) return true;
     if (Array.prototype.some.call(document.querySelectorAll('dialog[open]'), function (item) { return item !== dialog; })) return true;
     return !!document.querySelector('.overlay:not(.hidden)');
+  }
+  function showCredentialMode(record) {
+    var setupMode = !record;
+    setupPanel.classList.toggle('hidden', !setupMode);
+    loginPanel.classList.toggle('hidden', setupMode);
+    disableButton.hidden = !setupMode;
+    if (setupMode) {
+      document.getElementById('dailyStartupTitle').textContent = 'Set up your local sign-in.';
+      document.getElementById('dailyStartupCopy').textContent =
+        'Create a username and password for this browser to continue.';
+      document.getElementById('dailyStartupSetupError').textContent = '';
+      setupForm.reset();
+    } else {
+      document.getElementById('dailyStartupTitle').textContent = 'Your study desk is ready.';
+      document.getElementById('dailyStartupCopy').textContent =
+        'Sign in with the local username and password saved on this browser.';
+      document.getElementById('dailyStartupLoginError').textContent = '';
+      document.getElementById('dailyStartupLoginUsername').value = record.username;
+      document.getElementById('dailyStartupLoginPassword').value = '';
+    }
   }
   function fillWelcomeCopy(now) {
     var hour = Number(new Intl.DateTimeFormat('en-US', {
@@ -9898,14 +10045,6 @@ website.com</pre>
       new Intl.DateTimeFormat(undefined, {
         timeZone: 'America/Chicago', weekday: 'long', month: 'long', day: 'numeric'
       }).format(now);
-    var hasRestorableSession = false;
-    try {
-      hasRestorableSession = localStorage.getItem('disguise_restore_tabs') !== 'false' &&
-        !!localStorage.getItem('disguise_tab_session');
-    } catch (error) {}
-    document.getElementById('dailyStartupCopy').textContent = hasRestorableSession
-      ? 'Your saved tabs and workspace are ready. Continue whenever you are.'
-      : 'Your workspace is ready for a fresh study session.';
   }
   function tryShowStartup() {
     startupTimer = 0;
@@ -9915,29 +10054,190 @@ website.com</pre>
       return;
     }
     var today = localDayKey(new Date());
-    try { if (localStorage.getItem(seenDayKey) === today) return; } catch (error) {}
+    var record = readCredential();
+    var seenToday = false;
+    var unlockedToday = false;
+    try {
+      seenToday = localStorage.getItem(seenDayKey) === today;
+      unlockedToday = localStorage.getItem(unlockedDayKey) === today;
+    } catch (error) {}
+    if (seenToday && record && unlockedToday) return;
     started = true;
     try { localStorage.setItem(seenDayKey, today); } catch (error) {}
     fillWelcomeCopy(new Date());
-    try { dialog.showModal(); }
+    showCredentialMode(record);
+    try {
+      dialog.showModal();
+      window.setTimeout(function () {
+        if (!dialog.open) return;
+        var target = record
+          ? document.getElementById('dailyStartupLoginPassword')
+          : document.getElementById('dailyStartupSetupUsername');
+        target.focus();
+      }, 0);
+    }
     catch (error) { started = false; }
   }
   function scheduleStartup() {
     if (startupTimer || started || !enabled || isLocalOnlyCopy()) return;
     startupTimer = window.setTimeout(tryShowStartup, 350);
   }
-  function closeStartup() {
-    if (dialog.open) dialog.close('continue');
-  }
-  continueButton.addEventListener('click', closeStartup);
-  closeButton.addEventListener('click', closeStartup);
   disableButton.addEventListener('click', function () {
     writePreference(false);
-    closeStartup();
+    if (dialog.open) dialog.close('disabled');
     if (NT && NT.toast) NT.toast('Daily startup screen turned off. You can re-enable it in Settings.');
   });
-  dialog.addEventListener('cancel', function () {
-    // Dismissing with Escape still counts as this day's welcome.
+  dialog.addEventListener('cancel', function (event) {
+    event.preventDefault();
+  });
+  dialog.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }, true);
+
+  async function submitNewCredential(form, usernameInput, passwordInput, confirmInput, errorTarget) {
+    errorTarget.textContent = '';
+    var username = usernameInput.value.trim();
+    var password = passwordInput.value;
+    if (username.length < 2 || username.length > 40) {
+      errorTarget.textContent = 'Use a username between 2 and 40 characters.';
+      usernameInput.focus();
+      return null;
+    }
+    if (password.length < 6 || password.length > 64) {
+      errorTarget.textContent = 'Use a password between 6 and 64 characters.';
+      passwordInput.focus();
+      return null;
+    }
+    if (password !== confirmInput.value) {
+      errorTarget.textContent = 'The passwords do not match.';
+      confirmInput.focus();
+      return null;
+    }
+    var submit = form.querySelector('button[type="submit"]');
+    if (submit) submit.disabled = true;
+    try {
+      var record = await saveCredential(username, password);
+      updateCredentialSettings();
+      settingsPassword.value = '';
+      settingsConfirm.value = '';
+      passwordInput.value = '';
+      confirmInput.value = '';
+      return record;
+    } catch (error) {
+      errorTarget.textContent = error && error.message || 'Could not save the local sign-in.';
+      return null;
+    } finally {
+      if (submit) submit.disabled = false;
+    }
+  }
+  setupForm.addEventListener('submit', async function (event) {
+    event.preventDefault();
+    var record = await submitNewCredential(
+      setupForm,
+      document.getElementById('dailyStartupSetupUsername'),
+      document.getElementById('dailyStartupSetupPassword'),
+      document.getElementById('dailyStartupSetupConfirm'),
+      document.getElementById('dailyStartupSetupError')
+    );
+    if (record) dialog.close('setup');
+  });
+  loginForm.addEventListener('submit', async function (event) {
+    event.preventDefault();
+    var username = document.getElementById('dailyStartupLoginUsername').value.trim();
+    var password = document.getElementById('dailyStartupLoginPassword').value;
+    var errorTarget = document.getElementById('dailyStartupLoginError');
+    errorTarget.textContent = '';
+    var record = readCredential();
+    if (!record) {
+      showCredentialMode(null);
+      return;
+    }
+    if (username.toLocaleLowerCase('en-US') !== record.username.trim().toLocaleLowerCase('en-US') || !password) {
+      errorTarget.textContent = 'That username or password did not match.';
+      document.getElementById('dailyStartupLoginPassword').select();
+      return;
+    }
+    var submit = document.getElementById('dailyStartupLoginSubmit');
+    submit.disabled = true;
+    try {
+      var valid = hashesMatch(await derivePasswordHash(password, hexToBytes(record.salt)), record.hash);
+      if (!valid) {
+        errorTarget.textContent = 'That username or password did not match.';
+        document.getElementById('dailyStartupLoginPassword').select();
+        return;
+      }
+      localStorage.setItem(unlockedDayKey, localDayKey(new Date()));
+      dialog.close('authenticated');
+    } catch (error) {
+      errorTarget.textContent = error && error.message || 'Could not verify the local sign-in.';
+    } finally {
+      submit.disabled = false;
+    }
+  });
+  document.getElementById('dailyStartupForgotPassword').addEventListener('click', async function () {
+    var confirmed = NT && NT.confirmDialog
+      ? await NT.confirmDialog(
+        'Reset the local startup sign-in?',
+        'This local privacy lock cannot verify your identity. Anyone using this browser can reset it. Only the startup username and password are removed; your notes, tabs, and bookmarks stay. You will need to create a new local sign-in to continue.',
+        'Reset local sign-in',
+        true
+      )
+      : window.confirm('Reset the local sign-in? Anyone at this browser can do this; saved workspace data will stay.');
+    if (!confirmed) return;
+    try {
+      localStorage.removeItem(credentialKey);
+      localStorage.removeItem(unlockedDayKey);
+      updateCredentialSettings();
+      showCredentialMode(null);
+      document.getElementById('dailyStartupSetupUsername').focus();
+    } catch (error) {
+      document.getElementById('dailyStartupLoginError').textContent = 'Could not reset the local sign-in.';
+    }
+  });
+  settingsForm.addEventListener('submit', async function (event) {
+    event.preventDefault();
+    var record = await submitNewCredential(
+      settingsForm, settingsUsername, settingsPassword, settingsConfirm, settingsStatus
+    );
+    if (!record) return;
+    settingsStatus.textContent = 'Local sign-in updated for “' + record.username + '” on this browser.';
+    if (NT && NT.toast) NT.toast('Local startup sign-in saved on this browser.');
+  });
+  removeCredentialButton.addEventListener('click', async function () {
+    var confirmed = NT && NT.confirmDialog
+      ? await NT.confirmDialog(
+        'Remove the local startup sign-in?',
+        'The daily screen will still appear, but it will no longer ask for a username or password.',
+        'Remove local sign-in',
+        true
+      )
+      : window.confirm('Remove the local startup sign-in?');
+    if (!confirmed) return;
+    try {
+      localStorage.removeItem(credentialKey);
+      localStorage.removeItem(unlockedDayKey);
+      settingsPassword.value = '';
+      settingsConfirm.value = '';
+      updateCredentialSettings();
+    } catch (error) {
+      settingsStatus.textContent = 'Could not remove the local sign-in from this browser.';
+    }
+  });
+  window.addEventListener('storage', function (event) {
+    if (event.key !== credentialKey && event.key !== enabledKey) return;
+    if (event.key === credentialKey) {
+      updateCredentialSettings();
+      if (dialog.open) showCredentialMode(readCredential());
+    }
+    if (event.key === enabledKey) {
+      enabled = event.newValue !== 'false';
+      toggle.checked = enabled;
+      updateStatus();
+      if (!enabled && dialog.open) dialog.close('disabled');
+    }
   });
   document.addEventListener('close', scheduleStartup, true);
   document.addEventListener('visibilitychange', function () {
@@ -9947,6 +10247,7 @@ website.com</pre>
     NT.onBackgroundSleepChange(function (sleeping) { if (!sleeping) scheduleStartup(); });
   }
   updateStatus();
+  updateCredentialSettings();
   scheduleStartup();
 })();
 </script>
