@@ -5,6 +5,119 @@
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <meta name="robots" content="noindex, nofollow, noarchive" />
 <title>Study Desk — Learning Workspace</title>
+<meta name="study-desk-offline-updater" content="v1">
+<script>
+(function offlineCopyUpdater() {
+  'use strict';
+  if (window.location.protocol !== 'file:') return;
+
+  var SOURCE_URL = 'https://raw.githubusercontent.com/DumArachnid/FileOpener/main/artifacts/new-tab/public/workspace.html';
+  var CACHE_KEY = 'study_desk_offline_update_cache_v1';
+  var NEXT_CHECK_KEY = 'study_desk_offline_update_next_check_v1';
+  var MAX_HTML_LENGTH = 1500000;
+  var DAY_MS = 24 * 60 * 60 * 1000;
+  var RETRY_MS = 6 * 60 * 60 * 1000;
+
+  function getStoredCache() {
+    try {
+      var value = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+      return value && value.schema === 1 && /^[a-f0-9]{64}$/i.test(value.sha256 || '') &&
+        typeof value.html === 'string' && value.html.length <= MAX_HTML_LENGTH ? value : null;
+    } catch (error) { return null; }
+  }
+  function getActiveHash() {
+    var marker = document.querySelector('meta[name="study-desk-offline-cache-sha256"]');
+    return marker ? marker.getAttribute('content') || '' : '';
+  }
+  function isStudyDeskHtml(html) {
+    return typeof html === 'string' && html.length <= MAX_HTML_LENGTH &&
+      /^\s*<!doctype html/i.test(html) &&
+      /<meta\s+name=["']study-desk-offline-updater["']\s+content=["']v1["']/i.test(html) &&
+      /<title>\s*Study Desk/i.test(html);
+  }
+  function sha256(text) {
+    if (!window.crypto || !crypto.subtle || !window.TextEncoder) {
+      return Promise.reject(new Error('SHA-256 is unavailable in this browser.'));
+    }
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)).then(function (bytes) {
+      return Array.prototype.map.call(new Uint8Array(bytes), function (byte) {
+        return byte.toString(16).padStart(2, '0');
+      }).join('');
+    });
+  }
+  function installMarker(html, hash) {
+    var clean = html.replace(/<meta\s+name=["']study-desk-offline-cache-sha256["'][^>]*>\s*/ig, '');
+    return clean.replace(/(<meta\s+name=["']study-desk-offline-updater["'][^>]*>)/i,
+      '$1\n<meta name="study-desk-offline-cache-sha256" content="' + hash + '">');
+  }
+  function announce(message) {
+    var attempts = 0;
+    function showWhenReady() {
+      if (window.NT && typeof window.NT.toast === 'function') {
+        window.NT.toast(message);
+      } else if (attempts++ < 40) {
+        window.setTimeout(showWhenReady, 250);
+      }
+    }
+    showWhenReady();
+  }
+  function setNextCheck(time) {
+    try { localStorage.setItem(NEXT_CHECK_KEY, String(time)); } catch (error) {}
+  }
+  function checkForUpdate() {
+    var nextCheck = 0;
+    try { nextCheck = Number(localStorage.getItem(NEXT_CHECK_KEY)) || 0; } catch (error) {}
+    if (Date.now() < nextCheck) return;
+    setNextCheck(Date.now() + DAY_MS);
+
+    var controller = window.AbortController ? new AbortController() : null;
+    var timeout = window.setTimeout(function () {
+      if (controller) controller.abort();
+    }, 15000);
+    fetch(SOURCE_URL, {
+      method: 'GET',
+      mode: 'cors',
+      credentials: 'omit',
+      cache: 'no-store',
+      signal: controller ? controller.signal : undefined
+    }).then(function (response) {
+      if (!response.ok) throw new Error('GitHub returned HTTP ' + response.status + '.');
+      return response.text();
+    }).then(function (html) {
+      if (!isStudyDeskHtml(html)) throw new Error('The downloaded file is not a Study Desk workspace.');
+      return sha256(html).then(function (hash) { return { html: html, hash: hash }; });
+    }).then(function (download) {
+      var previous = getStoredCache();
+      if (previous && previous.sha256 === download.hash) return;
+      var cache = { schema: 1, html: download.html, sha256: download.hash };
+      localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
+      announce(previous
+        ? 'A new offline Study Desk version is saved and will load the next time you open this copy.'
+        : 'Offline update support is ready. This saved copy will load the next time you open this file.');
+    }).catch(function () {
+      setNextCheck(Date.now() + RETRY_MS);
+    }).finally(function () {
+      window.clearTimeout(timeout);
+    });
+  }
+
+  var cached = getStoredCache();
+  if (cached && cached.sha256 !== getActiveHash()) {
+    sha256(cached.html).then(function (actualHash) {
+      if (actualHash !== cached.sha256 || !isStudyDeskHtml(cached.html)) {
+        localStorage.removeItem(CACHE_KEY);
+        checkForUpdate();
+        return;
+      }
+      document.open();
+      document.write(installMarker(cached.html, cached.sha256));
+      document.close();
+    }).catch(checkForUpdate);
+    return;
+  }
+  checkForUpdate();
+})();
+</script>
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-JP25L0NZZN"></script>
 <script>

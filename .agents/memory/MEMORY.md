@@ -8,3 +8,4 @@
 - [Random-link daily limits](random-link-daily-limits.md) — use account/browser identity for daily quotas, not shared school IP addresses.
 - [UTC cohort test clocks](utc-cohort-test-clocks.md) — date-bucket tests should use the database/API range, not assume the app host clock matches it.
 - [Study-link scope](study-links-scope.md) — keep the shared bundled list curated; personal TXT imports stay local to the user's browser.
+- [Offline HTML updates](offline-html-updates.md) — local-file copies can stage verified HTML in browser storage, but cannot silently overwrite their source file.
