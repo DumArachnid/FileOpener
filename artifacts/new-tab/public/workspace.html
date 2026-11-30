@@ -6,24 +6,47 @@
 <meta name="robots" content="noindex, nofollow, noarchive" />
 <title>Study Desk — Learning Workspace</title>
 <meta name="study-desk-offline-updater" content="v1">
+<meta name="study-desk-offline-version" content="20261130.1">
 <script>
 (function offlineCopyUpdater() {
   'use strict';
   if (window.location.protocol !== 'file:') return;
 
   var SOURCE_URL = 'https://raw.githubusercontent.com/DumArachnid/FileOpener/main/artifacts/new-tab/public/workspace.html';
-  var CACHE_KEY = 'study_desk_offline_update_cache_v1';
-  var NEXT_CHECK_KEY = 'study_desk_offline_update_next_check_v1';
+  var CACHE_KEY = 'study_desk_offline_update_cache_v2';
+  var NEXT_CHECK_KEY = 'study_desk_offline_update_next_check_v2';
   var MAX_HTML_LENGTH = 1500000;
   var DAY_MS = 24 * 60 * 60 * 1000;
   var RETRY_MS = 6 * 60 * 60 * 1000;
   var activeUpdateCheck = null;
 
+  function parseVersion(value) {
+    var match = String(value || '').match(/^(\d{8})\.(\d{1,3})$/);
+    return match ? { date: Number(match[1]), revision: Number(match[2]) } : null;
+  }
+  function compareVersions(left, right) {
+    var a = parseVersion(left), b = parseVersion(right);
+    if (!a) return b ? -1 : 0;
+    if (!b) return 1;
+    return a.date === b.date ? Math.sign(a.revision - b.revision) : Math.sign(a.date - b.date);
+  }
+  function getHtmlVersion(html) {
+    var match = typeof html === 'string'
+      ? html.match(/<meta\s+name=["']study-desk-offline-version["']\s+content=["']([^"']+)["']/i)
+      : null;
+    return match && parseVersion(match[1]) ? match[1] : '';
+  }
+  function getActiveVersion() {
+    var marker = document.querySelector('meta[name="study-desk-offline-version"]');
+    var value = marker ? marker.getAttribute('content') : '';
+    return parseVersion(value) ? value : '';
+  }
   function getStoredCache() {
     try {
       var value = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
-      return value && value.schema === 1 && /^[a-f0-9]{64}$/i.test(value.sha256 || '') &&
-        typeof value.html === 'string' && value.html.length <= MAX_HTML_LENGTH ? value : null;
+      return value && value.schema === 2 && /^[a-f0-9]{64}$/i.test(value.sha256 || '') &&
+        typeof value.html === 'string' && value.html.length <= MAX_HTML_LENGTH &&
+        value.version === getHtmlVersion(value.html) && !!parseVersion(value.version) ? value : null;
     } catch (error) { return null; }
   }
   function getActiveHash() {
@@ -34,6 +57,7 @@
     return typeof html === 'string' && html.length <= MAX_HTML_LENGTH &&
       /^\s*<!doctype html/i.test(html) &&
       /<meta\s+name=["']study-desk-offline-updater["']\s+content=["']v1["']/i.test(html) &&
+      !!getHtmlVersion(html) &&
       /<title>\s*Study Desk/i.test(html);
   }
   function sha256(text) {
@@ -87,21 +111,31 @@
       return response.text();
     }).then(function (html) {
       if (!isStudyDeskHtml(html)) throw new Error('The downloaded file is not a Study Desk workspace.');
-      return sha256(html).then(function (hash) { return { html: html, hash: hash }; });
+      return sha256(html).then(function (hash) {
+        return { html: html, hash: hash, version: getHtmlVersion(html) };
+      });
     }).then(function (download) {
       var previous = getStoredCache();
-      if (previous && previous.sha256 === download.hash) {
-        return {
-          status: previous.sha256 === getActiveHash() ? 'current' : 'updated',
-          sha256: download.hash
-        };
+      var currentVersion = getActiveVersion();
+      var versionOrder = compareVersions(download.version, currentVersion);
+      if (versionOrder < 0) {
+        return { status: 'github-behind', version: download.version };
       }
-      var cache = { schema: 1, html: download.html, sha256: download.hash };
+      if (versionOrder === 0) {
+        if (previous && compareVersions(previous.version, currentVersion) <= 0 && previous.sha256 !== getActiveHash()) {
+          localStorage.removeItem(CACHE_KEY);
+        }
+        return { status: 'current', version: download.version };
+      }
+      if (previous && previous.sha256 === download.hash) {
+        return { status: 'updated', version: download.version, sha256: download.hash };
+      }
+      var cache = { schema: 2, html: download.html, sha256: download.hash, version: download.version };
       localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
       announce(previous
         ? 'A new offline Study Desk version is saved and will load the next time you open this copy.'
         : 'Offline update support is ready. This saved copy will load the next time you open this file.');
-      return { status: 'updated', sha256: download.hash, firstCheck: !previous };
+      return { status: 'updated', sha256: download.hash, version: download.version, firstCheck: !previous };
     }).catch(function () {
       setNextCheck(Date.now() + RETRY_MS);
       throw new Error('Could not download or verify an offline update.');
@@ -114,7 +148,10 @@
   window.StudyDeskOfflineUpdater = { checkNow: function () { return checkForUpdate(true); } };
 
   var cached = getStoredCache();
-  if (cached && cached.sha256 !== getActiveHash()) {
+  if (!cached) {
+    try { localStorage.removeItem(CACHE_KEY); } catch (error) {}
+  }
+  if (cached && compareVersions(cached.version, getActiveVersion()) > 0) {
     sha256(cached.html).then(function (actualHash) {
       if (actualHash !== cached.sha256 || !isStudyDeskHtml(cached.html)) {
         localStorage.removeItem(CACHE_KEY);
@@ -127,6 +164,9 @@
       document.close();
     }).catch(function () { checkForUpdate(false).catch(function () {}); });
     return;
+  }
+  if (cached && compareVersions(cached.version, getActiveVersion()) <= 0 && cached.sha256 !== getActiveHash()) {
+    localStorage.removeItem(CACHE_KEY);
   }
   checkForUpdate(false).catch(function () {});
 })();
@@ -1646,7 +1686,7 @@ website.com</pre>
 <strong class="small" id="offlineUpdateSettingsTitle">Offline copy updates</strong>
 <button type="button" class="help-trigger" data-help="offlineUpdateSettingsHelp" aria-label="About offline updates" aria-describedby="offlineUpdateSettingsHelp" aria-expanded="false">?</button>
 </div>
-<p id="offlineUpdateSettingsHelp" class="sr-only">Study Desk checks GitHub for an updated HTML file once a day while online. Check now bypasses that schedule. A verified download is saved in this browser; restarting applies it without changing the original file on disk.</p>
+<p id="offlineUpdateSettingsHelp" class="sr-only">Study Desk checks GitHub for a newer HTML release once a day. Check now bypasses that schedule. Older cached releases are ignored; a verified newer download is saved in this browser and applied after you confirm a restart.</p>
 <p class="small muted tight">Automatic checks run daily when this copy has internet access.</p>
 <div class="flex">
 <button class="btn sm" id="checkOfflineUpdateBtn" type="button">Check now</button>
@@ -1673,6 +1713,8 @@ website.com</pre>
       if (result.status === 'updated') {
         status.textContent = 'A verified update is ready. Restart this copy to use it.';
         applyButton.classList.remove('hidden');
+      } else if (result.status === 'github-behind') {
+        status.textContent = 'GitHub has an older version than this copy. Nothing was replaced.';
       } else {
         status.textContent = 'This copy is up to date.';
       }

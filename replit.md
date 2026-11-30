@@ -46,7 +46,7 @@ _Describe the high-level user-facing capabilities of this app once they exist._
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Increase the `study-desk-offline-version` meta value whenever `workspace.html` changes; offline copies reject cached releases that are not newer than the file they opened.
 
 ## Pointers
 
