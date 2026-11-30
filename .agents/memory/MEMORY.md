@@ -7,4 +7,4 @@
 - [Workflow stale child processes](workflow-stale-processes.md) — if an app responds while its workflow reports EADDRINUSE, stop the exact managed workflow before a single restart.
 - [Random-link daily limits](random-link-daily-limits.md) — use account/browser identity for daily quotas, not shared school IP addresses.
 - [UTC cohort test clocks](utc-cohort-test-clocks.md) — date-bucket tests should use the database/API range, not assume the app host clock matches it.
-- [Study links in the public file](study-links-scope.md) — keep the bundled study-links list limited to school-approved educational resources.
+- [Study-link scope](study-links-scope.md) — keep the shared bundled list curated; personal TXT imports stay local to the user's browser.

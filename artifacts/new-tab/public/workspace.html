@@ -1490,11 +1490,24 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
 <strong class="small" id="offlineStudyLinksTitle">Offline study links</strong>
 <button type="button" class="help-trigger" data-help="offlineStudyLinksHelp" aria-label="About offline study links" aria-describedby="offlineStudyLinksHelp" aria-expanded="false">?</button>
 </div>
-<p id="offlineStudyLinksHelp" class="sr-only">The offline fallback reads the bundled public/client-study-links.txt file. Put each name on its own line, followed by one or more URLs. If one name has multiple URLs, Study Desk labels the links Name0, Name1, and so on.</p>
+<p id="offlineStudyLinksHelp" class="sr-only">The offline fallback reads the bundled public/client-study-links.txt file. You can also import your own TXT list below; it stays in this browser and is used alongside bundled links. Put each name on its own line, followed by one or more URLs. If one name has multiple URLs, Study Desk labels the links Name0, Name1, and so on.</p>
 <pre class="mono tiny" style="white-space:pre-wrap;overflow-wrap:anywhere;margin:0">ExampleName0
 web.com
 ExampleName1
 website.com</pre>
+<div class="session-restore-settings" aria-labelledby="personalStudyLinksTitle">
+<div class="control-help">
+<strong class="small" id="personalStudyLinksTitle">Your study links</strong>
+<button type="button" class="help-trigger" data-help="personalStudyLinksHelp" aria-label="About your study-links file" aria-describedby="personalStudyLinksHelp" aria-expanded="false">?</button>
+</div>
+<p id="personalStudyLinksHelp" class="sr-only">Choose a .txt file using the same name-then-URL format shown above. Your imported links stay on this device and are included in random local link suggestions; they do not change the shared list.</p>
+<div class="flex">
+<button class="btn sm" id="importPersonalStudyLinksBtn" type="button">Choose a .txt file</button>
+<input class="hidden" id="personalStudyLinksFile" type="file" accept=".txt,text/plain">
+<button class="btn sm danger-ghost" id="clearPersonalStudyLinksBtn" type="button" disabled>Remove my links</button>
+</div>
+<div class="small muted" id="personalStudyLinksStatus" role="status" aria-live="polite">No personal study-links file imported.</div>
+</div>
 <div class="small muted" id="offlineStudyLinksStatus" role="status" aria-live="polite">The bundled list loads the first time you request a local link.</div>
 <div class="flex">
 <button class="btn sm" id="addOfflineStudyLinkBtn" type="button">Add a random local link</button>
@@ -4196,12 +4209,40 @@ website.com</pre>
   var randomLinkCooldownTimer = null;
   var randomLinkDefaultTitle = randomLinkButton.title || 'Add a random curated link to bookmarks';
   var PUBLIC_STUDY_LINKS_CACHE_KEY = 'study_desk_public_study_links_cache_v1';
+  var PERSONAL_STUDY_LINKS_KEY = 'study_desk_personal_study_links_v1';
   var offlineStudyLinkButton = el('offlineStudyLinkBtn');
   var offlineStudyLinksStatus = el('offlineStudyLinksStatus');
   var offlineStudyLinkAddButton = el('addOfflineStudyLinkBtn');
   var clearOfflineStudyLinksButton = el('clearOfflineStudyLinksBtn');
+  var personalStudyLinksFile = el('personalStudyLinksFile');
+  var personalStudyLinksStatus = el('personalStudyLinksStatus');
+  var importPersonalStudyLinksButton = el('importPersonalStudyLinksBtn');
+  var clearPersonalStudyLinksButton = el('clearPersonalStudyLinksBtn');
   var offlineStudyLinksLoaded = null;
   var offlineStudyLinksLoadPromise = null;
+  function getPersonalStudyLinks() {
+    var links = NT.getJSON(PERSONAL_STUDY_LINKS_KEY, []);
+    if (!Array.isArray(links)) return [];
+    var seen = Object.create(null);
+    return links.filter(function (link) {
+      if (!link || typeof link.title !== 'string' || typeof link.url !== 'string') return false;
+      var url = safeUrl(link.url);
+      if (!url || seen[url]) return false;
+      seen[url] = true;
+      link.url = url;
+      return true;
+    }).map(function (link) {
+      return { title: link.title.trim().slice(0, 60) || hostOf(link.url), url: link.url };
+    });
+  }
+  function updatePersonalStudyLinksStatus(message) {
+    var links = getPersonalStudyLinks();
+    clearPersonalStudyLinksButton.disabled = !links.length;
+    personalStudyLinksStatus.textContent = message ||
+      (links.length
+        ? links.length + ' personal link' + (links.length === 1 ? '' : 's') + ' saved in this browser and included in random local suggestions.'
+        : 'No personal study-links file imported.');
+  }
   function getOfflineStudyLinks() {
     return NT.getJSON(PUBLIC_STUDY_LINKS_CACHE_KEY, []).filter(function (link) {
       return link && typeof link.title === 'string' && link.title.trim() &&
@@ -4254,7 +4295,17 @@ website.com</pre>
     return offlineStudyLinksLoadPromise;
   }
   async function addRandomOfflineStudyLink(silentWhenEmpty) {
-    var links = await loadOfflineStudyLinks();
+    var personalLinks = getPersonalStudyLinks();
+    var links;
+    if (personalLinks.length) {
+      var personalUrls = Object.create(null);
+      personalLinks.forEach(function (link) { personalUrls[safeUrl(link.url)] = true; });
+      links = personalLinks.concat(getOfflineStudyLinks().filter(function (link) {
+        return !personalUrls[safeUrl(link.url)];
+      }));
+    } else {
+      links = await loadOfflineStudyLinks();
+    }
     var candidates = links.filter(function (link) {
       return !isBookmarked(safeUrl(link.url));
     });
@@ -4331,6 +4382,46 @@ website.com</pre>
       return { title: title, url: link.url };
     });
   }
+  importPersonalStudyLinksButton.addEventListener('click', function () { personalStudyLinksFile.click(); });
+  personalStudyLinksFile.addEventListener('change', async function () {
+    var file = personalStudyLinksFile.files && personalStudyLinksFile.files[0];
+    if (!file) return;
+    try {
+      if (!/\.txt$/i.test(file.name) && file.type !== 'text/plain') {
+        throw new Error('Choose a plain-text .txt file.');
+      }
+      if (file.size > 512 * 1024) {
+        throw new Error('The study-links file must be 512 KB or smaller.');
+      }
+      var links = parseOfflineStudyLinks(await file.text());
+      if (!NT.setJSON(PERSONAL_STUDY_LINKS_KEY, links)) {
+        throw new Error('Could not save the imported links in this browser.');
+      }
+      updatePersonalStudyLinksStatus();
+      toast('Imported ' + links.length + ' personal study link' + (links.length === 1 ? '' : 's'));
+    } catch (error) {
+      updatePersonalStudyLinksStatus(error.message || 'Could not import that file.');
+      toast(error.message || 'Could not import that file.', 'error');
+    } finally {
+      personalStudyLinksFile.value = '';
+    }
+  });
+  clearPersonalStudyLinksButton.addEventListener('click', async function () {
+    var confirmed = await NT.confirmDialog(
+      'Remove your study links?',
+      'This removes the personal list saved in this browser. It does not change the bundled list or your bookmarks.',
+      'Remove list',
+      true
+    );
+    if (!confirmed) return;
+    try {
+      localStorage.removeItem(PERSONAL_STUDY_LINKS_KEY);
+      updatePersonalStudyLinksStatus();
+      toast('Personal study links removed.');
+    } catch (error) {
+      updatePersonalStudyLinksStatus('Could not remove the saved list from this browser.');
+    }
+  });
   offlineStudyLinkButton.addEventListener('click', function () { addRandomOfflineStudyLink(false); });
   offlineStudyLinkAddButton.addEventListener('click', function () { addRandomOfflineStudyLink(false); });
   clearOfflineStudyLinksButton.addEventListener('click', async function () {
@@ -4348,6 +4439,7 @@ website.com</pre>
     }
   });
   updateOfflineStudyLinksStatus();
+  updatePersonalStudyLinksStatus();
   loadOfflineStudyLinks();
   function setRandomLinkCooldown(value) {
     var time = typeof value === 'number' ? value : Date.parse(value);
