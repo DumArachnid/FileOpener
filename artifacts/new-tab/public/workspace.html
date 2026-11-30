@@ -17,6 +17,7 @@
   var MAX_HTML_LENGTH = 1500000;
   var DAY_MS = 24 * 60 * 60 * 1000;
   var RETRY_MS = 6 * 60 * 60 * 1000;
+  var activeUpdateCheck = null;
 
   function getStoredCache() {
     try {
@@ -64,17 +65,18 @@
   function setNextCheck(time) {
     try { localStorage.setItem(NEXT_CHECK_KEY, String(time)); } catch (error) {}
   }
-  function checkForUpdate() {
+  function checkForUpdate(force) {
+    if (activeUpdateCheck) return activeUpdateCheck;
     var nextCheck = 0;
     try { nextCheck = Number(localStorage.getItem(NEXT_CHECK_KEY)) || 0; } catch (error) {}
-    if (Date.now() < nextCheck) return;
+    if (!force && Date.now() < nextCheck) return Promise.resolve({ status: 'recently-checked' });
     setNextCheck(Date.now() + DAY_MS);
 
     var controller = window.AbortController ? new AbortController() : null;
     var timeout = window.setTimeout(function () {
       if (controller) controller.abort();
     }, 15000);
-    fetch(SOURCE_URL, {
+    activeUpdateCheck = fetch(SOURCE_URL, {
       method: 'GET',
       mode: 'cors',
       credentials: 'omit',
@@ -88,34 +90,45 @@
       return sha256(html).then(function (hash) { return { html: html, hash: hash }; });
     }).then(function (download) {
       var previous = getStoredCache();
-      if (previous && previous.sha256 === download.hash) return;
+      if (previous && previous.sha256 === download.hash) {
+        return {
+          status: previous.sha256 === getActiveHash() ? 'current' : 'updated',
+          sha256: download.hash
+        };
+      }
       var cache = { schema: 1, html: download.html, sha256: download.hash };
       localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
       announce(previous
         ? 'A new offline Study Desk version is saved and will load the next time you open this copy.'
         : 'Offline update support is ready. This saved copy will load the next time you open this file.');
+      return { status: 'updated', sha256: download.hash, firstCheck: !previous };
     }).catch(function () {
       setNextCheck(Date.now() + RETRY_MS);
+      throw new Error('Could not download or verify an offline update.');
     }).finally(function () {
       window.clearTimeout(timeout);
+      activeUpdateCheck = null;
     });
+    return activeUpdateCheck;
   }
+  window.StudyDeskOfflineUpdater = { checkNow: function () { return checkForUpdate(true); } };
 
   var cached = getStoredCache();
   if (cached && cached.sha256 !== getActiveHash()) {
     sha256(cached.html).then(function (actualHash) {
       if (actualHash !== cached.sha256 || !isStudyDeskHtml(cached.html)) {
         localStorage.removeItem(CACHE_KEY);
-        checkForUpdate();
+        localStorage.removeItem(NEXT_CHECK_KEY);
+        checkForUpdate(false).catch(function () {});
         return;
       }
       document.open();
       document.write(installMarker(cached.html, cached.sha256));
       document.close();
-    }).catch(checkForUpdate);
+    }).catch(function () { checkForUpdate(false).catch(function () {}); });
     return;
   }
-  checkForUpdate();
+  checkForUpdate(false).catch(function () {});
 })();
 </script>
 <!-- Google tag (gtag.js) -->
@@ -1627,6 +1640,59 @@ website.com</pre>
 <button class="btn sm danger-ghost" id="clearOfflineStudyLinksBtn" type="button" disabled>Clear saved copy</button>
 </div>
 </section>
+<section class="session-restore-settings" id="offlineUpdateSettings" aria-labelledby="offlineUpdateSettingsTitle" hidden>
+<div class="control-help">
+<strong class="small" id="offlineUpdateSettingsTitle">Offline copy updates</strong>
+<button type="button" class="help-trigger" data-help="offlineUpdateSettingsHelp" aria-label="About offline updates" aria-describedby="offlineUpdateSettingsHelp" aria-expanded="false">?</button>
+</div>
+<p id="offlineUpdateSettingsHelp" class="sr-only">Study Desk checks GitHub for an updated HTML file once a day while online. Check now bypasses that schedule. A verified download is saved in this browser; restarting applies it without changing the original file on disk.</p>
+<p class="small muted tight">Automatic checks run daily when this copy has internet access.</p>
+<div class="flex">
+<button class="btn sm" id="checkOfflineUpdateBtn" type="button">Check now</button>
+<button class="btn sm primary hidden" id="applyOfflineUpdateBtn" type="button">Restart with update</button>
+</div>
+<div class="small muted" id="offlineUpdateStatus" role="status" aria-live="polite">Updates are checked automatically once a day.</div>
+</section>
+<script>
+(function setupOfflineUpdateControls() {
+  if (window.location.protocol !== 'file:') return;
+  var section = document.getElementById('offlineUpdateSettings');
+  var checkButton = document.getElementById('checkOfflineUpdateBtn');
+  var applyButton = document.getElementById('applyOfflineUpdateBtn');
+  var status = document.getElementById('offlineUpdateStatus');
+  var updater = window.StudyDeskOfflineUpdater;
+  if (!section || !checkButton || !applyButton || !status || !updater) return;
+  section.hidden = false;
+  checkButton.addEventListener('click', async function () {
+    checkButton.disabled = true;
+    applyButton.classList.add('hidden');
+    status.textContent = 'Checking GitHub and verifying the download…';
+    try {
+      var result = await updater.checkNow();
+      if (result.status === 'updated') {
+        status.textContent = 'A verified update is ready. Restart this copy to use it.';
+        applyButton.classList.remove('hidden');
+      } else {
+        status.textContent = 'This copy is up to date.';
+      }
+    } catch (error) {
+      status.textContent = 'Could not check GitHub. Your current copy is unchanged.';
+    } finally {
+      checkButton.disabled = false;
+    }
+  });
+  applyButton.addEventListener('click', async function () {
+    var confirmed = window.NT && window.NT.confirmDialog
+      ? await window.NT.confirmDialog(
+        'Restart with the update?',
+        'This reloads the current tab. Save any work that is not stored in Study Desk first.',
+        'Restart now'
+      )
+      : window.confirm('Restart this Study Desk copy with the verified update? Save any unsaved work first.');
+    if (confirmed) window.location.reload();
+  });
+})();
+</script>
 <section class="screen-sleep-settings" aria-labelledby="screenSleepSettingsTitle">
 <div class="control-help">
 <strong class="small" id="screenSleepSettingsTitle">Screen sleep</strong>

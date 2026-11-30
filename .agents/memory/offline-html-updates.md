@@ -7,4 +7,4 @@ A `file://` page cannot silently overwrite its original HTML on disk. Stage a ve
 
 **Why:** Browsers sandbox local files and only allow writes through an explicit user action; replacing the page mid-session could also discard unsaved work.
 
-**How to apply:** Keep the updater in the single HTML file, fetch only from the official repository, hash downloaded and cached HTML with SHA-256, and apply only after cache verification. Older copies without the updater require one manual replacement.
+**How to apply:** Keep the updater in the single HTML file, fetch only from the official repository, hash downloaded and cached HTML with SHA-256, and apply only after cache verification. Manual checks may bypass the daily interval, but require confirmation before reloading. Older copies without the updater require one manual replacement.
