@@ -1259,11 +1259,11 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
 <details class="sidebar-group" id="grp-fonts">
 <summary><i data-ic="type"></i>Custom font</summary>
 <div class="sidebar-group-content" id="fontSystemContent">
-<div id="fontSystemLock" class="locked-box">
+<div id="fontSystemLock" class="locked-box hidden">
 <p class="small muted tight">Font system is locked.</p>
 <button class="btn primary sm" id="unlockFontsBtn"><i data-ic="gem"></i>Unlock for 200</button>
 </div>
-<div id="fontSystemBody" class="hidden stack">
+<div id="fontSystemBody" class="stack">
 <div>
 <label for="fontSelect">Select font</label>
 <select id="fontSelect">
@@ -1290,11 +1290,11 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
 <details class="sidebar-group" id="grp-calc">
 <summary><i data-ic="calc"></i>Calculator</summary>
 <div class="sidebar-group-content">
-<div id="calcLock" class="locked-box">
+<div id="calcLock" class="locked-box hidden">
 <p class="small muted tight">Calculator is locked.</p>
 <button class="btn primary sm" id="unlockCalcBtn"><i data-ic="gem"></i>Unlock for 50</button>
 </div>
-<div id="calcBody" class="hidden">
+<div id="calcBody">
 <div id="calcDisplay" class="calc-display">0</div>
 <div class="calc-grid">
 <button class="btn calc-btn" data-val="C">C</button>
@@ -1344,11 +1344,11 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
 <details class="sidebar-group" id="grp-disguise">
 <summary><i data-ic="window"></i>Tab appearance</summary>
 <div class="sidebar-group-content">
-<div id="disguiseLock" class="locked-box">
+<div id="disguiseLock" class="locked-box hidden">
 <p class="small muted tight">Tab appearance tools are locked.</p>
 <button class="btn primary sm" id="unlockDisguiseBtn"><i data-ic="gem"></i>Unlock for 175</button>
 </div>
-<div id="disguiseBody" class="hidden stack">
+<div id="disguiseBody" class="stack">
 <div>
 <div class="control-help">
 <label for="tabLookSelect" style="flex:1;margin:0">Quick tab appearance</label>
@@ -1399,8 +1399,9 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
 
 <!-- Rewards -->
 <details class="sidebar-group" id="grp-rewards">
-<summary><i data-ic="gem"></i>Rewards</summary>
+<summary><i data-ic="gem"></i>Rewards <span class="small muted">(deprecated)</span></summary>
 <div class="sidebar-group-content">
+<p class="small muted tight">Legacy rewards still work: keep claiming points and shards. All formerly paid tools are now free for everyone.</p>
 <div class="rewards-panel">
 <div class="rewards-stats">
 <div class="rewards-row">
@@ -1420,7 +1421,7 @@ textarea.editor { flex: 1; font-family: var(--mono); font-size: var(--font-size,
 <button type="button" class="help-trigger" data-help="offlineShardHelp" aria-label="About offline shard earnings" aria-describedby="offlineShardHelp" aria-expanded="false">?</button>
 </div>
 <p id="offlineShardHelp" class="sr-only">Offline earnings begin after 3 hours away. You earn 0.5 shards per eligible hour, rounded down when you return, up to 50 shards.</p>
-<div class="small muted" style="margin-top:2px">Spend points and shards on tools:</div>
+<div class="small muted" style="margin-top:2px">Tools available to everyone:</div>
 <div id="shopContainer"></div>
 </div>
 </details>
@@ -2700,7 +2701,7 @@ website.com</pre>
   let unlockedItems = NT.getJSON('disguise_unlocked', []);
   if (!Array.isArray(unlockedItems)) unlockedItems = [];
 
-  // Shop: tools to unlock or rent (themes were removed; colors are free)
+  // Legacy catalog: former unlock costs stay in records, but every listed tool is free now.
   const FEATURES = [
     { id: 'feature_calc', name: 'Calculator', cost: 50, currency: 'pts' },
     { id: 'feature_fonts', name: 'Font system', cost: 200, currency: 'pts' },
@@ -3186,7 +3187,8 @@ website.com</pre>
   }
 
   // ---------- Gating / unlocks ----------
-  const isFeatureUnlocked = id => unlockedItems.includes(id);
+  // Rewards remain claimable, but former paid features are now free for every user.
+  const isFeatureUnlocked = id => FEATURES.some(feature => feature.id === id) || unlockedItems.includes(id);
   function localCalendarDay(timestamp) {
     const date = new Date(timestamp == null ? Date.now() : timestamp);
     return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
@@ -3567,7 +3569,7 @@ website.com</pre>
       d.innerHTML = '<div><b></b><span class="cost">' + icon + '<span></span></span></div>';
       d.querySelector('b').textContent = f.name;
       d.querySelector('.cost span').textContent = permanentlyUnlocked
-        ? (f.rental ? 'Unlocked permanently' : 'Unlocked')
+        ? 'Available to everyone'
         : rentedToday ? 'Rented today'
           : f.cost + ' ' + (f.currency === 'pts' ? 'points' : 'shards') + (f.rental ? ' / day' : '');
       if (!owned) {
