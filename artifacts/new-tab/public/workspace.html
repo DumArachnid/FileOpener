@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow, noarchive" />
 <title>Study Desk — Learning Workspace</title>
 <meta name="study-desk-offline-updater" content="v1">
-<meta name="study-desk-offline-version" content="20261130.1">
+<meta name="study-desk-offline-version" content="20261130.4">
 <script>
 (function offlineCopyUpdater() {
   'use strict';
@@ -37,6 +37,16 @@
     return match && parseVersion(match[1]) ? match[1] : '';
   }
   function getActiveVersion() {
+    var activeHash = getActiveHash();
+    var cached = getStoredCache();
+    if (cached && activeHash && cached.sha256 === activeHash) {
+      var versionTags = document.querySelectorAll('meta[name="study-desk-offline-version"]');
+      if (versionTags.length) {
+        versionTags[0].setAttribute('content', cached.version);
+        for (var i = versionTags.length - 1; i > 0; i--) versionTags[i].remove();
+      }
+      return cached.version;
+    }
     var marker = document.querySelector('meta[name="study-desk-offline-version"]');
     var value = marker ? marker.getAttribute('content') : '';
     return parseVersion(value) ? value : '';
@@ -110,7 +120,12 @@
       if (!response.ok) throw new Error('GitHub returned HTTP ' + response.status + '.');
       return response.text();
     }).then(function (html) {
-      if (!isStudyDeskHtml(html)) throw new Error('The downloaded file is not a Study Desk workspace.');
+      if (!isStudyDeskHtml(html)) {
+        var hasUpdater = /<meta\s+name=["']study-desk-offline-updater["']\s+content=["']v1["']/i.test(html);
+        var invalidSource = new Error('The downloaded file is not a versioned Study Desk workspace.');
+        if (hasUpdater && !getHtmlVersion(html)) invalidSource.code = 'missing-release-version';
+        throw invalidSource;
+      }
       return sha256(html).then(function (hash) {
         return { html: html, hash: hash, version: getHtmlVersion(html) };
       });
@@ -136,8 +151,9 @@
         ? 'A new offline Study Desk version is saved and will load the next time you open this copy.'
         : 'Offline update support is ready. This saved copy will load the next time you open this file.');
       return { status: 'updated', sha256: download.hash, version: download.version, firstCheck: !previous };
-    }).catch(function () {
+    }).catch(function (error) {
       setNextCheck(Date.now() + RETRY_MS);
+      if (error && error.code) throw error;
       throw new Error('Could not download or verify an offline update.');
     }).finally(function () {
       window.clearTimeout(timeout);
@@ -151,7 +167,8 @@
   if (!cached) {
     try { localStorage.removeItem(CACHE_KEY); } catch (error) {}
   }
-  if (cached && compareVersions(cached.version, getActiveVersion()) > 0) {
+  if (cached && cached.sha256 !== getActiveHash() &&
+      compareVersions(cached.version, getActiveVersion()) > 0) {
     sha256(cached.html).then(function (actualHash) {
       if (actualHash !== cached.sha256 || !isStudyDeskHtml(cached.html)) {
         localStorage.removeItem(CACHE_KEY);
@@ -1719,7 +1736,9 @@ website.com</pre>
         status.textContent = 'This copy is up to date.';
       }
     } catch (error) {
-      status.textContent = 'Could not check GitHub. Your current copy is unchanged.';
+      status.textContent = error && error.code === 'missing-release-version'
+        ? 'GitHub HTML is missing its release version. Update the workspace file on GitHub main first.'
+        : 'Could not check GitHub. Your current copy is unchanged.';
     } finally {
       checkButton.disabled = false;
     }
