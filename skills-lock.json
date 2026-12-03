@@ -1,0 +1,21 @@
+{
+  "skills": {
+    "browser-use": {
+      "commit": "97779593594322dfe7c7fbdf8279eeb76b22038c",
+      "computedHash": "05486966b5034805eb93fe0cbdeb7ff86c1f04e3cf47d3a78768d64117d1458a",
+      "ref": "97779593594322dfe7c7fbdf8279eeb76b22038c",
+      "skillPath": "skills/browser-use/SKILL.md",
+      "source": "browser-use/browser-use",
+      "sourceType": "github"
+    },
+    "frontend-design": {
+      "commit": "1ed29a03dc852d30fa6ef2ca53a67dc2c2c2c563",
+      "computedHash": "a7c81a25c7ea1972f7049cd0282545c72ae92237c1b45ba7b1370fab498f5f9b",
+      "ref": "1ed29a03dc852d30fa6ef2ca53a67dc2c2c2c563",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
