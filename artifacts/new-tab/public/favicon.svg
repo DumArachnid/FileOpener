@@ -1,3 +1,25 @@
 <svg width="180" height="180" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
-<rect x="6" y="6" width="168" height="168" rx="38" fill="#333333" stroke="#ffffff" stroke-opacity=".8" stroke-width="8"/>
+  <!-- Background -->
+  <rect x="6" y="6" width="168" height="168" rx="38" fill="#333333" stroke="#ffffff" stroke-opacity="0.8" stroke-width="8" />
+
+  <!-- Cat Head & Ears -->
+  <path d="M56 76 L50 42 L78 60 Q90 57 102 60 L130 42 L124 76 C134 86 136 105 126 118 C116 130 64 130 54 118 C44 105 46 86 56 76 Z" fill="#ffffff" />
+
+  <!-- Eyes -->
+  <circle cx="75" cy="92" r="5.5" fill="#333333" />
+  <circle cx="105" cy="92" r="5.5" fill="#333333" />
+
+  <!-- Nose -->
+  <polygon points="86,102 94,102 90,107" fill="#333333" />
+
+  <!-- Mouth -->
+  <path d="M81 110 Q85.5 115 90 107 Q94.5 115 99 110" stroke="#333333" stroke-width="3" stroke-linecap="round" fill="none" />
+
+  <!-- Whiskers -->
+  <g stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.9">
+    <line x1="34" y1="95" x2="52" y2="98" />
+    <line x1="34" y1="106" x2="52" y2="105" />
+    <line x1="146" y1="95" x2="128" y2="98" />
+    <line x1="146" y1="106" x2="128" y2="105" />
+  </g>
 </svg>
