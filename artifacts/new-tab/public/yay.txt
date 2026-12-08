@@ -1,0 +1,8 @@
+Robot thingyyyy-Im removing these from now
+
+Robots.txt
+User-agent: *
+Disallow: /
+
+Workspace.html
+<meta name="robots" content="noindex, nofollow, noarchive" />
