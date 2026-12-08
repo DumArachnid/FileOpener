@@ -22,16 +22,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Prepare deployment folder
-        run: |
-          mkdir -p _site
-          cp artifacts/new-tab/public/workspace.html _site/index.html
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: '_site'
+          path: 'artifacts/new-tab/public'
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
