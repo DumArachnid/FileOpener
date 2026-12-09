@@ -2999,8 +2999,9 @@ website.com</pre>
     const stored = value === undefined ? localStorage.getItem('disguise_glass_transparency') : value;
     const fallback = lum(colors.panel) < 0.18 ? 44 : 58;
     const parsed = stored == null || stored === '' ? fallback : Number(stored);
-    const safeTransparency = Number.isFinite(parsed) ? Math.min(85, Math.max(10, Math.round(parsed / 5) * 5)) : fallback;
-    const fill = 1 - safeTransparency / 100;
+const safeTransparency = Number.isFinite(parsed)
+  ? Math.min(95, Math.max(1.5, Math.round(parsed * 2) / 2))
+  : fallback;    const fill = 1 - safeTransparency / 100;
     const r = document.documentElement.style;
     r.setProperty('--glass-panel', hexRgba(colors.panel, fill.toFixed(2)));
     r.setProperty('--glass-card', hexRgba(colors.panel, (fill * 0.67).toFixed(2)));
